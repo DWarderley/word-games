@@ -1,123 +1,1713 @@
 {
-  "_comment": "Letter sets follow the Letters and Sounds order (Phase 2, then start of Phase 3). 'sounds' maps a sound id to the eSpeak phoneme string (Kirshenbaum) used to make the pure sound, plus an optional speed. 'graphemes' maps what is written to the sound it makes. Words list graphemes so 'duck' is d-u-ck (3 sounds).",
-  "sets": [
-    { "id": 1, "graphemes": ["s", "a", "t", "p"] },
-    { "id": 2, "graphemes": ["i", "n", "m", "d"] },
-    { "id": 3, "graphemes": ["g", "o", "c", "k"] },
-    { "id": 4, "graphemes": ["ck", "e", "u", "r"] },
-    { "id": 5, "graphemes": ["h", "b", "f", "ff", "l", "ll", "ss"] },
-    { "id": 6, "graphemes": ["j", "v", "w", "x"] },
-    { "id": 7, "graphemes": ["y", "z", "zz", "qu"] }
+ "_comment": "Letter sets follow the Letters and Sounds order (Phase 2, then start of Phase 3). 'sounds' maps a sound id to the eSpeak phoneme string (Kirshenbaum) used to make the pure sound, plus an optional speed. 'graphemes' maps what is written to the sound it makes. Words list graphemes so 'duck' is d-u-ck (3 sounds).",
+ "sets": [
+  {
+   "id": 1,
+   "graphemes": [
+    "s",
+    "a",
+    "t",
+    "p"
+   ]
+  },
+  {
+   "id": 2,
+   "graphemes": [
+    "i",
+    "n",
+    "m",
+    "d"
+   ]
+  },
+  {
+   "id": 3,
+   "graphemes": [
+    "g",
+    "o",
+    "c",
+    "k"
+   ]
+  },
+  {
+   "id": 4,
+   "graphemes": [
+    "ck",
+    "e",
+    "u",
+    "r"
+   ]
+  },
+  {
+   "id": 5,
+   "graphemes": [
+    "h",
+    "b",
+    "f",
+    "ff",
+    "l",
+    "ll",
+    "ss"
+   ]
+  },
+  {
+   "id": 6,
+   "graphemes": [
+    "j",
+    "v",
+    "w",
+    "x"
+   ]
+  },
+  {
+   "id": 7,
+   "graphemes": [
+    "y",
+    "z",
+    "zz",
+    "qu"
+   ]
+  }
+ ],
+ "sounds": {
+  "s": {
+   "ph": "sss"
+  },
+  "a": {
+   "ph": "a"
+  },
+  "t": {
+   "ph": "t"
+  },
+  "p": {
+   "ph": "p"
+  },
+  "i": {
+   "ph": "I"
+  },
+  "n": {
+   "ph": "nnnnnnnnnn"
+  },
+  "m": {
+   "ph": "mmm"
+  },
+  "d": {
+   "ph": "d@",
+   "speed": 170
+  },
+  "g": {
+   "ph": "g@",
+   "speed": 170
+  },
+  "o": {
+   "ph": "0"
+  },
+  "k": {
+   "ph": "k"
+  },
+  "e": {
+   "ph": "E"
+  },
+  "u": {
+   "ph": "V"
+  },
+  "r": {
+   "ph": "rrrrr"
+  },
+  "h": {
+   "ph": "h@",
+   "speed": 200
+  },
+  "b": {
+   "ph": "b@",
+   "speed": 170
+  },
+  "f": {
+   "ph": "fff"
+  },
+  "l": {
+   "ph": "llllll"
+  },
+  "j": {
+   "ph": "dZ@",
+   "speed": 170
+  },
+  "v": {
+   "ph": "vvv"
+  },
+  "w": {
+   "ph": "w@",
+   "speed": 170
+  },
+  "x": {
+   "ph": "ks"
+  },
+  "y": {
+   "ph": "j@",
+   "speed": 170
+  },
+  "z": {
+   "ph": "zzz"
+  },
+  "qu": {
+   "ph": "kw@",
+   "speed": 170
+  }
+ },
+ "graphemes": {
+  "s": "s",
+  "a": "a",
+  "t": "t",
+  "p": "p",
+  "i": "i",
+  "n": "n",
+  "m": "m",
+  "d": "d",
+  "g": "g",
+  "o": "o",
+  "c": "k",
+  "k": "k",
+  "ck": "k",
+  "e": "e",
+  "u": "u",
+  "r": "r",
+  "h": "h",
+  "b": "b",
+  "f": "f",
+  "ff": "f",
+  "l": "l",
+  "ll": "l",
+  "ss": "s",
+  "j": "j",
+  "v": "v",
+  "w": "w",
+  "x": "x",
+  "y": "y",
+  "z": "z",
+  "zz": "z",
+  "qu": "qu"
+ },
+ "words": [
+  {
+   "w": "ant",
+   "g": [
+    "a",
+    "n",
+    "t"
+   ],
+   "pic": "🐜"
+  },
+  {
+   "w": "pan",
+   "g": [
+    "p",
+    "a",
+    "n"
+   ],
+   "pic": "🍳"
+  },
+  {
+   "w": "pin",
+   "g": [
+    "p",
+    "i",
+    "n"
+   ],
+   "pic": "📌"
+  },
+  {
+   "w": "pat",
+   "g": [
+    "p",
+    "a",
+    "t"
+   ],
+   "pic": "🤚"
+  },
+  {
+   "w": "sat",
+   "g": [
+    "s",
+    "a",
+    "t"
+   ],
+   "pic": "🪑"
+  },
+  {
+   "w": "tap",
+   "g": [
+    "t",
+    "a",
+    "p"
+   ],
+   "pic": "🚰"
+  },
+  {
+   "w": "tin",
+   "g": [
+    "t",
+    "i",
+    "n"
+   ],
+   "pic": "🥫"
+  },
+  {
+   "w": "nap",
+   "g": [
+    "n",
+    "a",
+    "p"
+   ],
+   "pic": "😴"
+  },
+  {
+   "w": "map",
+   "g": [
+    "m",
+    "a",
+    "p"
+   ],
+   "pic": "🗺️"
+  },
+  {
+   "w": "dad",
+   "g": [
+    "d",
+    "a",
+    "d"
+   ],
+   "pic": "👨"
+  },
+  {
+   "w": "sad",
+   "g": [
+    "s",
+    "a",
+    "d"
+   ],
+   "pic": "😢"
+  },
+  {
+   "w": "cat",
+   "g": [
+    "c",
+    "a",
+    "t"
+   ],
+   "pic": "🐈"
+  },
+  {
+   "w": "dog",
+   "g": [
+    "d",
+    "o",
+    "g"
+   ],
+   "pic": "🐕"
+  },
+  {
+   "w": "pig",
+   "g": [
+    "p",
+    "i",
+    "g"
+   ],
+   "pic": "🐖"
+  },
+  {
+   "w": "cap",
+   "g": [
+    "c",
+    "a",
+    "p"
+   ],
+   "pic": "🧢"
+  },
+  {
+   "w": "dig",
+   "g": [
+    "d",
+    "i",
+    "g"
+   ],
+   "pic": "⛏️"
+  },
+  {
+   "w": "kid",
+   "g": [
+    "k",
+    "i",
+    "d"
+   ],
+   "pic": "🧒"
+  },
+  {
+   "w": "pot",
+   "g": [
+    "p",
+    "o",
+    "t"
+   ],
+   "pic": "🍲"
+  },
+  {
+   "w": "mop",
+   "g": [
+    "m",
+    "o",
+    "p"
+   ],
+   "pic": "🧹"
+  },
+  {
+   "w": "duck",
+   "g": [
+    "d",
+    "u",
+    "ck"
+   ],
+   "pic": "🦆"
+  },
+  {
+   "w": "sock",
+   "g": [
+    "s",
+    "o",
+    "ck"
+   ],
+   "pic": "🧦"
+  },
+  {
+   "w": "rock",
+   "g": [
+    "r",
+    "o",
+    "ck"
+   ],
+   "pic": "🪨"
+  },
+  {
+   "w": "sun",
+   "g": [
+    "s",
+    "u",
+    "n"
+   ],
+   "pic": "☀️"
+  },
+  {
+   "w": "mum",
+   "g": [
+    "m",
+    "u",
+    "m"
+   ],
+   "pic": "👩"
+  },
+  {
+   "w": "nut",
+   "g": [
+    "n",
+    "u",
+    "t"
+   ],
+   "pic": "🥜"
+  },
+  {
+   "w": "red",
+   "g": [
+    "r",
+    "e",
+    "d"
+   ],
+   "pic": "🔴"
+  },
+  {
+   "w": "ten",
+   "g": [
+    "t",
+    "e",
+    "n"
+   ],
+   "pic": "🔟"
+  },
+  {
+   "w": "net",
+   "g": [
+    "n",
+    "e",
+    "t"
+   ],
+   "pic": "🥅"
+  },
+  {
+   "w": "pen",
+   "g": [
+    "p",
+    "e",
+    "n"
+   ],
+   "pic": "🖊️"
+  },
+  {
+   "w": "rat",
+   "g": [
+    "r",
+    "a",
+    "t"
+   ],
+   "pic": "🐀"
+  },
+  {
+   "w": "run",
+   "g": [
+    "r",
+    "u",
+    "n"
+   ],
+   "pic": "🏃"
+  },
+  {
+   "w": "cup",
+   "g": [
+    "c",
+    "u",
+    "p"
+   ],
+   "pic": "☕"
+  },
+  {
+   "w": "bus",
+   "g": [
+    "b",
+    "u",
+    "s"
+   ],
+   "pic": "🚌"
+  },
+  {
+   "w": "cab",
+   "g": [
+    "c",
+    "a",
+    "b"
+   ],
+   "pic": "🚕"
+  },
+  {
+   "w": "bed",
+   "g": [
+    "b",
+    "e",
+    "d"
+   ],
+   "pic": "🛏️"
+  },
+  {
+   "w": "hen",
+   "g": [
+    "h",
+    "e",
+    "n"
+   ],
+   "pic": "🐔"
+  },
+  {
+   "w": "hat",
+   "g": [
+    "h",
+    "a",
+    "t"
+   ],
+   "pic": "🎩"
+  },
+  {
+   "w": "bat",
+   "g": [
+    "b",
+    "a",
+    "t"
+   ],
+   "pic": "🦇"
+  },
+  {
+   "w": "bug",
+   "g": [
+    "b",
+    "u",
+    "g"
+   ],
+   "pic": "🐛"
+  },
+  {
+   "w": "fan",
+   "g": [
+    "f",
+    "a",
+    "n"
+   ],
+   "pic": "🪭"
+  },
+  {
+   "w": "log",
+   "g": [
+    "l",
+    "o",
+    "g"
+   ],
+   "pic": "🪵"
+  },
+  {
+   "w": "leg",
+   "g": [
+    "l",
+    "e",
+    "g"
+   ],
+   "pic": "🦵"
+  },
+  {
+   "w": "lip",
+   "g": [
+    "l",
+    "i",
+    "p"
+   ],
+   "pic": "👄"
+  },
+  {
+   "w": "hut",
+   "g": [
+    "h",
+    "u",
+    "t"
+   ],
+   "pic": "🛖"
+  },
+  {
+   "w": "tub",
+   "g": [
+    "t",
+    "u",
+    "b"
+   ],
+   "pic": "🛁"
+  },
+  {
+   "w": "hug",
+   "g": [
+    "h",
+    "u",
+    "g"
+   ],
+   "pic": "🤗"
+  },
+  {
+   "w": "bell",
+   "g": [
+    "b",
+    "e",
+    "ll"
+   ],
+   "pic": "🔔"
+  },
+  {
+   "w": "doll",
+   "g": [
+    "d",
+    "o",
+    "ll"
+   ],
+   "pic": "🪆"
+  },
+  {
+   "w": "lock",
+   "g": [
+    "l",
+    "o",
+    "ck"
+   ],
+   "pic": "🔒"
+  },
+  {
+   "w": "van",
+   "g": [
+    "v",
+    "a",
+    "n"
+   ],
+   "pic": "🚐"
+  },
+  {
+   "w": "jet",
+   "g": [
+    "j",
+    "e",
+    "t"
+   ],
+   "pic": "🛩️"
+  },
+  {
+   "w": "box",
+   "g": [
+    "b",
+    "o",
+    "x"
+   ],
+   "pic": "📦"
+  },
+  {
+   "w": "fox",
+   "g": [
+    "f",
+    "o",
+    "x"
+   ],
+   "pic": "🦊"
+  },
+  {
+   "w": "six",
+   "g": [
+    "s",
+    "i",
+    "x"
+   ],
+   "pic": "6️⃣"
+  },
+  {
+   "w": "web",
+   "g": [
+    "w",
+    "e",
+    "b"
+   ],
+   "pic": "🕸️"
+  },
+  {
+   "w": "wet",
+   "g": [
+    "w",
+    "e",
+    "t"
+   ],
+   "pic": "💦"
+  },
+  {
+   "w": "jam",
+   "g": [
+    "j",
+    "a",
+    "m"
+   ],
+   "pic": "🍓"
+  },
+  {
+   "w": "fix",
+   "g": [
+    "f",
+    "i",
+    "x"
+   ],
+   "pic": "🔧"
+  },
+  {
+   "w": "yum",
+   "g": [
+    "y",
+    "u",
+    "m"
+   ],
+   "pic": "😋"
+  },
+  {
+   "w": "zip",
+   "g": [
+    "z",
+    "i",
+    "p"
+   ],
+   "pic": "🤐"
+  },
+  {
+   "w": "buzz",
+   "g": [
+    "b",
+    "u",
+    "zz"
+   ],
+   "pic": "🐝"
+  },
+  {
+   "w": "quack",
+   "g": [
+    "qu",
+    "a",
+    "ck"
+   ],
+   "pic": "🦆"
+  },
+  {
+   "w": "a",
+   "g": [
+    "a"
+   ]
+  },
+  {
+   "w": "in",
+   "g": [
+    "i",
+    "n"
+   ]
+  },
+  {
+   "w": "the",
+   "g": [
+    "the"
+   ],
+   "tricky": true
+  },
+  {
+   "w": "man",
+   "g": [
+    "m",
+    "a",
+    "n"
+   ]
+  },
+  {
+   "w": "is",
+   "g": [
+    "i",
+    "s"
+   ]
+  },
+  {
+   "w": "tent",
+   "g": [
+    "t",
+    "e",
+    "n",
+    "t"
+   ]
+  },
+  {
+   "w": "i",
+   "g": [
+    "i"
+   ],
+   "tricky": true,
+   "t": "I"
+  },
+  {
+   "w": "can",
+   "g": [
+    "c",
+    "a",
+    "n"
+   ]
+  },
+  {
+   "w": "on",
+   "g": [
+    "o",
+    "n"
+   ]
+  },
+  {
+   "w": "top",
+   "g": [
+    "t",
+    "o",
+    "p"
+   ]
+  },
+  {
+   "w": "got",
+   "g": [
+    "g",
+    "o",
+    "t"
+   ]
+  },
+  {
+   "w": "ran",
+   "g": [
+    "r",
+    "a",
+    "n"
+   ]
+  },
+  {
+   "w": "to",
+   "g": [
+    "to"
+   ],
+   "tricky": true
+  },
+  {
+   "w": "go",
+   "g": [
+    "go"
+   ],
+   "tricky": true
+  },
+  {
+   "w": "he",
+   "g": [
+    "he"
+   ],
+   "tricky": true
+  },
+  {
+   "w": "has",
+   "g": [
+    "h",
+    "a",
+    "s"
+   ]
+  },
+  {
+   "w": "into",
+   "g": [
+    "into"
+   ],
+   "tricky": true
+  },
+  {
+   "w": "she",
+   "g": [
+    "she"
+   ],
+   "tricky": true
+  },
+  {
+   "w": "we",
+   "g": [
+    "we"
+   ],
+   "tricky": true
+  },
+  {
+   "w": "up",
+   "g": [
+    "u",
+    "p"
+   ]
+  },
+  {
+   "w": "no",
+   "g": [
+    "no"
+   ],
+   "tricky": true
+  },
+  {
+   "w": "me",
+   "g": [
+    "me"
+   ],
+   "tricky": true
+  },
+  {
+   "w": "be",
+   "g": [
+    "be"
+   ],
+   "tricky": true
+  }
+ ],
+ "phrases": {
+  "find": "Can you find",
+  "which": "Which one is this?",
+  "build": "Can you build",
+  "tap": "Tap the sounds.",
+  "drive": "Now drive the digger!",
+  "yes1": "Well done!",
+  "yes2": "Brilliant!",
+  "yes3": "Super!",
+  "yes4": "You did it!",
+  "again": "Try again.",
+  "listen": "Listen.",
+  "reward": "Hooray! A new truck for your garage!",
+  "hello": "Hello! I'm Dig the digger. Let's play!",
+  "meet": "This letter says",
+  "yourturn": "Your turn! Tap it and say it.",
+  "tricky": "This is a tricky word. We just remember it.",
+  "sentence": "Read the sentence with me.",
+  "picture": "Which picture matches?",
+  "boss": "Big race! Show me what you know!",
+  "level": "Level complete!",
+  "another": "Let's try a different one.",
+  "partner": "Find its partner.",
+  "findbig": "Can you find the big letter that says",
+  "whichsays": "Which one says this word? Listen."
+ },
+ "vehicles": [
+  {
+   "id": "digger",
+   "name": "Digger",
+   "emoji": "🚜",
+   "builtin": "digger"
+  },
+  {
+   "id": "tractor",
+   "name": "Tractor",
+   "emoji": "🚜",
+   "builtin": "tractor"
+  },
+  {
+   "id": "dumper",
+   "name": "Dumper truck",
+   "emoji": "🚚",
+   "builtin": "dumper"
+  },
+  {
+   "id": "fireEngine",
+   "name": "Fire engine",
+   "emoji": "🚒",
+   "model": "fireEngine",
+   "size": [
+    2.67,
+    3.3,
+    6.41
+   ]
+  },
+  {
+   "id": "ambulance",
+   "name": "Ambulance",
+   "emoji": "🚑",
+   "model": "ambulance",
+   "size": [
+    2.26,
+    2.77,
+    4.77
+   ]
+  },
+  {
+   "id": "police",
+   "name": "Police car",
+   "emoji": "🚓",
+   "model": "police",
+   "size": [
+    2.2,
+    1.91,
+    4.12
+   ]
+  },
+  {
+   "id": "bus",
+   "name": "Bus",
+   "emoji": "🚌",
+   "model": "bus",
+   "size": [
+    2.77,
+    3.24,
+    8.87
+   ]
+  },
+  {
+   "id": "taxi",
+   "name": "Taxi",
+   "emoji": "🚕",
+   "model": "taxi",
+   "size": [
+    2.12,
+    1.8,
+    3.85
+   ]
+  },
+  {
+   "id": "racingCar",
+   "name": "Racing car",
+   "emoji": "🏎️",
+   "model": "racingCar",
+   "size": [
+    2.35,
+    1.71,
+    5.38
+   ]
+  },
+  {
+   "id": "cementMixer",
+   "name": "Cement mixer",
+   "emoji": "🚚",
+   "builtin": "cementMixer"
+  },
+  {
+   "id": "bulldozer",
+   "name": "Bulldozer",
+   "emoji": "🚜",
+   "builtin": "bulldozer"
+  },
+  {
+   "id": "crane",
+   "name": "Crane",
+   "emoji": "🏗️",
+   "builtin": "crane"
+  },
+  {
+   "id": "pickup",
+   "name": "Pickup truck",
+   "emoji": "🛻",
+   "model": "pickup",
+   "size": [
+    2.26,
+    1.9,
+    4.66
+   ]
+  },
+  {
+   "id": "iceCreamVan",
+   "name": "Ice cream van",
+   "emoji": "🍦",
+   "builtin": "iceCreamVan"
+  },
+  {
+   "id": "towTruck",
+   "name": "Tow truck",
+   "emoji": "🚛",
+   "model": "towTruck",
+   "size": [
+    2.28,
+    2.62,
+    5.52
+   ]
+  },
+  {
+   "id": "roadRoller",
+   "name": "Road roller",
+   "emoji": "🚧",
+   "builtin": "roadRoller"
+  },
+  {
+   "id": "forklift",
+   "name": "Forklift",
+   "emoji": "🚧",
+   "model": "forklift",
+   "size": [
+    1.57,
+    2.44,
+    3.73
+   ]
+  },
+  {
+   "id": "monsterTruck",
+   "name": "Monster truck",
+   "emoji": "🛻",
+   "model": "monsterTruck",
+   "size": [
+    2.95,
+    2.88,
+    6.07
+   ]
+  },
+  {
+   "id": "steamTrain",
+   "name": "Steam train",
+   "emoji": "🚂",
+   "builtin": "steamTrain"
+  },
+  {
+   "id": "helicopter",
+   "name": "Helicopter",
+   "emoji": "🚁",
+   "builtin": "helicopter"
+  },
+  {
+   "id": "rocket",
+   "name": "Rocket",
+   "emoji": "🚀",
+   "builtin": "rocket"
+  },
+  {
+   "id": "aeroplane",
+   "name": "Aeroplane",
+   "emoji": "✈️",
+   "model": "aeroplane",
+   "size": [
+    9.37,
+    3.51,
+    8.78
+   ]
+  },
+  {
+   "id": "binLorry",
+   "name": "Bin lorry",
+   "emoji": "🚛",
+   "model": "binLorry",
+   "size": [
+    2.48,
+    2.7,
+    5.59
+   ]
+  },
+  {
+   "id": "camperVan",
+   "name": "Camper van",
+   "emoji": "🚐",
+   "builtin": "camperVan"
+  },
+  {
+   "id": "schoolBus",
+   "name": "School bus",
+   "emoji": "🚌",
+   "model": "schoolBus",
+   "size": [
+    2.72,
+    3.09,
+    8.38
+   ]
+  },
+  {
+   "id": "sportsCar",
+   "name": "Sports car",
+   "emoji": "🏎️",
+   "model": "sportsCar",
+   "size": [
+    2.09,
+    1.37,
+    4.74
+   ]
+  },
+  {
+   "id": "spaceCar",
+   "name": "Space car",
+   "emoji": "🚙",
+   "model": "spaceCar",
+   "size": [
+    2.29,
+    1.6,
+    2.53
+   ]
+  },
+  {
+   "id": "tank1",
+   "name": "Tank",
+   "emoji": "🪖",
+   "model": "tank1",
+   "size": [
+    2.55,
+    1.84,
+    5.01
+   ]
+  },
+  {
+   "id": "deliveryVan",
+   "name": "Delivery van",
+   "emoji": "🚐",
+   "model": "deliveryVan",
+   "size": [
+    2.14,
+    2.33,
+    3.97
+   ]
+  },
+  {
+   "id": "racingCarBlue",
+   "name": "Blue racing car",
+   "emoji": "🏎️",
+   "model": "racingCarBlue",
+   "size": [
+    2.35,
+    1.71,
+    5.38
+   ]
+  },
+  {
+   "id": "airship",
+   "name": "Airship",
+   "emoji": "🛸",
+   "model": "airship",
+   "size": [
+    4.07,
+    1.85,
+    5.76
+   ]
+  },
+  {
+   "id": "classicCar",
+   "name": "Old car",
+   "emoji": "🚗",
+   "model": "classicCar",
+   "size": [
+    2.02,
+    1.53,
+    4.97
+   ]
+  },
+  {
+   "id": "roadSweeper",
+   "name": "Road sweeper",
+   "emoji": "🧹",
+   "model": "roadSweeper",
+   "size": [
+    2.8,
+    2.71,
+    5.02
+   ]
+  },
+  {
+   "id": "police2",
+   "name": "Police car",
+   "emoji": "🚓",
+   "model": "police2",
+   "size": [
+    2.13,
+    1.67,
+    4.97
+   ]
+  },
+  {
+   "id": "moonBuggy",
+   "name": "Moon buggy",
+   "emoji": "🚙",
+   "model": "moonBuggy",
+   "size": [
+    2.29,
+    2.69,
+    4.47
+   ]
+  },
+  {
+   "id": "lorry",
+   "name": "Lorry",
+   "emoji": "🚚",
+   "model": "lorry",
+   "size": [
+    2.6,
+    3.12,
+    7.14
+   ]
+  },
+  {
+   "id": "fastCar",
+   "name": "Fast car",
+   "emoji": "🚗",
+   "model": "fastCar",
+   "size": [
+    2.03,
+    1.44,
+    4.64
+   ]
+  },
+  {
+   "id": "spaceTank",
+   "name": "Space tank",
+   "emoji": "🪖",
+   "model": "spaceTank",
+   "size": [
+    4.09,
+    2.51,
+    4.2
+   ]
+  },
+  {
+   "id": "electricCar",
+   "name": "Electric car",
+   "emoji": "🚗",
+   "model": "electricCar",
+   "size": [
+    1.87,
+    1.47,
+    3.25
+   ]
+  },
+  {
+   "id": "tank2",
+   "name": "Tank",
+   "emoji": "🪖",
+   "model": "tank2",
+   "size": [
+    2.55,
+    2.38,
+    4.94
+   ]
+  },
+  {
+   "id": "tanker",
+   "name": "Tanker",
+   "emoji": "🚛",
+   "model": "tanker",
+   "size": [
+    2.7,
+    3.23,
+    6.25
+   ]
+  },
+  {
+   "id": "littleCar",
+   "name": "Little car",
+   "emoji": "🚗",
+   "model": "littleCar",
+   "size": [
+    2.02,
+    1.59,
+    4.43
+   ]
+  },
+  {
+   "id": "racingCarYellow",
+   "name": "Yellow racing car",
+   "emoji": "🏎️",
+   "model": "racingCarYellow",
+   "size": [
+    2.35,
+    1.71,
+    5.38
+   ]
+  },
+  {
+   "id": "airship2",
+   "name": "Airship",
+   "emoji": "🛸",
+   "model": "airship2",
+   "size": [
+    5.24,
+    2.04,
+    5.91
+   ]
+  },
+  {
+   "id": "flatbed",
+   "name": "Flatbed lorry",
+   "emoji": "🚚",
+   "model": "flatbed",
+   "size": [
+    2.55,
+    2.66,
+    5.76
+   ]
+  },
+  {
+   "id": "armyTruck",
+   "name": "Army truck",
+   "emoji": "🚙",
+   "model": "armyTruck",
+   "size": [
+    3.28,
+    2.69,
+    6.47
+   ]
+  },
+  {
+   "id": "hatchback",
+   "name": "Hatchback",
+   "emoji": "🚗",
+   "model": "hatchback",
+   "size": [
+    2,
+    1.62,
+    3.3
+   ]
+  },
+  {
+   "id": "tank3",
+   "name": "Tank",
+   "emoji": "🪖",
+   "model": "tank3",
+   "size": [
+    2.55,
+    1.84,
+    6.84
+   ]
+  },
+  {
+   "id": "utilityTruck",
+   "name": "Little truck",
+   "emoji": "🛻",
+   "model": "utilityTruck",
+   "size": [
+    2.16,
+    2.28,
+    4.38
+   ]
+  },
+  {
+   "id": "bigPickup",
+   "name": "Big pickup",
+   "emoji": "🛻",
+   "model": "bigPickup",
+   "size": [
+    2.49,
+    1.97,
+    6.04
+   ]
+  },
+  {
+   "id": "rocketCar",
+   "name": "Rocket car",
+   "emoji": "🚀",
+   "model": "rocketCar",
+   "size": [
+    1.65,
+    1.27,
+    3.84
+   ]
+  },
+  {
+   "id": "saloon",
+   "name": "Saloon car",
+   "emoji": "🚗",
+   "model": "saloon",
+   "size": [
+    2.19,
+    1.49,
+    4.55
+   ]
+  },
+  {
+   "id": "tank4",
+   "name": "Tank",
+   "emoji": "🪖",
+   "model": "tank4",
+   "size": [
+    2.71,
+    2.48,
+    5.23
+   ]
+  },
+  {
+   "id": "van",
+   "name": "Van",
+   "emoji": "🚐",
+   "model": "van",
+   "size": [
+    2.29,
+    1.92,
+    5.04
+   ]
+  },
+  {
+   "id": "spaceTank2",
+   "name": "Space tank",
+   "emoji": "🪖",
+   "model": "spaceTank2",
+   "size": [
+    3.05,
+    2.24,
+    3.88
+   ]
+  },
+  {
+   "id": "fourByFour",
+   "name": "Four-by-four",
+   "emoji": "🚙",
+   "model": "fourByFour",
+   "size": [
+    2.26,
+    2.03,
+    4.19
+   ]
+  },
+  {
+   "id": "racingCarBlack",
+   "name": "Black racing car",
+   "emoji": "🏎️",
+   "model": "racingCarBlack",
+   "size": [
+    2.35,
+    1.71,
+    5.38
+   ]
+  },
+  {
+   "id": "tank5",
+   "name": "Big tank",
+   "emoji": "🪖",
+   "model": "tank5",
+   "size": [
+    2.55,
+    3.74,
+    9.43
+   ]
+  },
+  {
+   "id": "tank6",
+   "name": "Big tank",
+   "emoji": "🪖",
+   "model": "tank6",
+   "size": [
+    3.99,
+    4.51,
+    11.36
+   ]
+  },
+  {
+   "id": "spaceTank3",
+   "name": "Space tank",
+   "emoji": "🪖",
+   "model": "spaceTank3",
+   "size": [
+    2.77,
+    1.88,
+    4.33
+   ]
+  },
+  {
+   "id": "tank7",
+   "name": "Tank",
+   "emoji": "🪖",
+   "model": "tank7",
+   "size": [
+    4.25,
+    2.41,
+    6.24
+   ]
+  },
+  {
+   "id": "tank8",
+   "name": "Big tank",
+   "emoji": "🪖",
+   "model": "tank8",
+   "size": [
+    4.25,
+    4.11,
+    9.93
+   ]
+  },
+  {
+   "id": "tank9",
+   "name": "Tank",
+   "emoji": "🪖",
+   "model": "tank9",
+   "size": [
+    4.25,
+    3.19,
+    7.81
+   ]
+  },
+  {
+   "id": "tank10",
+   "name": "Giant tank",
+   "emoji": "🪖",
+   "model": "tank10",
+   "size": [
+    4.25,
+    4.89,
+    13.57
+   ]
+  }
+ ],
+ "tricky": {
+  "2": [
+   "the"
   ],
-  "sounds": {
-    "s": { "ph": "sss" },
-    "a": { "ph": "a" },
-    "t": { "ph": "t" },
-    "p": { "ph": "p" },
-    "i": { "ph": "I" },
-    "n": { "ph": "nnnnnnnnnn" },
-    "m": { "ph": "mmm" },
-    "d": { "ph": "d@", "speed": 170 },
-    "g": { "ph": "g@", "speed": 170 },
-    "o": { "ph": "0" },
-    "k": { "ph": "k" },
-    "e": { "ph": "E" },
-    "u": { "ph": "V" },
-    "r": { "ph": "rrrrr" },
-    "h": { "ph": "h@", "speed": 200 },
-    "b": { "ph": "b@", "speed": 170 },
-    "f": { "ph": "fff" },
-    "l": { "ph": "llllll" },
-    "j": { "ph": "dZ@", "speed": 170 },
-    "v": { "ph": "vvv" },
-    "w": { "ph": "w@", "speed": 170 },
-    "x": { "ph": "ks" },
-    "y": { "ph": "j@", "speed": 170 },
-    "z": { "ph": "zzz" },
-    "qu": { "ph": "kw@", "speed": 170 }
-  },
-  "graphemes": {
-    "s": "s", "a": "a", "t": "t", "p": "p", "i": "i", "n": "n", "m": "m", "d": "d",
-    "g": "g", "o": "o", "c": "k", "k": "k", "ck": "k", "e": "e", "u": "u", "r": "r",
-    "h": "h", "b": "b", "f": "f", "ff": "f", "l": "l", "ll": "l", "ss": "s",
-    "j": "j", "v": "v", "w": "w", "x": "x", "y": "y", "z": "z", "zz": "z", "qu": "qu"
-  },
-  "words": [
-    { "w": "ant", "g": ["a", "n", "t"], "pic": "🐜" },
-    { "w": "pan", "g": ["p", "a", "n"], "pic": "🍳" },
-    { "w": "pin", "g": ["p", "i", "n"], "pic": "📌" },
-    { "w": "tap", "g": ["t", "a", "p"], "pic": "🚰" },
-    { "w": "tin", "g": ["t", "i", "n"], "pic": "🥫" },
-    { "w": "nap", "g": ["n", "a", "p"], "pic": "😴" },
-    { "w": "map", "g": ["m", "a", "p"], "pic": "🗺️" },
-    { "w": "dad", "g": ["d", "a", "d"], "pic": "👨" },
-    { "w": "sad", "g": ["s", "a", "d"], "pic": "😢" },
-    { "w": "cat", "g": ["c", "a", "t"], "pic": "🐈" },
-    { "w": "dog", "g": ["d", "o", "g"], "pic": "🐕" },
-    { "w": "pig", "g": ["p", "i", "g"], "pic": "🐖" },
-    { "w": "cap", "g": ["c", "a", "p"], "pic": "🧢" },
-    { "w": "dig", "g": ["d", "i", "g"], "pic": "⛏️" },
-    { "w": "kid", "g": ["k", "i", "d"], "pic": "🧒" },
-    { "w": "pot", "g": ["p", "o", "t"], "pic": "🍲" },
-    { "w": "mop", "g": ["m", "o", "p"], "pic": "🧹" },
-    { "w": "duck", "g": ["d", "u", "ck"], "pic": "🦆" },
-    { "w": "sock", "g": ["s", "o", "ck"], "pic": "🧦" },
-    { "w": "rock", "g": ["r", "o", "ck"], "pic": "🪨" },
-    { "w": "sun", "g": ["s", "u", "n"], "pic": "☀️" },
-    { "w": "mum", "g": ["m", "u", "m"], "pic": "👩" },
-    { "w": "nut", "g": ["n", "u", "t"], "pic": "🥜" },
-    { "w": "red", "g": ["r", "e", "d"], "pic": "🔴" },
-    { "w": "ten", "g": ["t", "e", "n"], "pic": "🔟" },
-    { "w": "net", "g": ["n", "e", "t"], "pic": "🥅" },
-    { "w": "pen", "g": ["p", "e", "n"], "pic": "🖊️" },
-    { "w": "rat", "g": ["r", "a", "t"], "pic": "🐀" },
-    { "w": "run", "g": ["r", "u", "n"], "pic": "🏃" },
-    { "w": "cup", "g": ["c", "u", "p"], "pic": "☕" },
-    { "w": "bus", "g": ["b", "u", "s"], "pic": "🚌" },
-    { "w": "cab", "g": ["c", "a", "b"], "pic": "🚕" },
-    { "w": "bed", "g": ["b", "e", "d"], "pic": "🛏️" },
-    { "w": "hen", "g": ["h", "e", "n"], "pic": "🐔" },
-    { "w": "hat", "g": ["h", "a", "t"], "pic": "🎩" },
-    { "w": "bat", "g": ["b", "a", "t"], "pic": "🦇" },
-    { "w": "bug", "g": ["b", "u", "g"], "pic": "🐛" },
-    { "w": "fan", "g": ["f", "a", "n"], "pic": "🪭" },
-    { "w": "log", "g": ["l", "o", "g"], "pic": "🪵" },
-    { "w": "leg", "g": ["l", "e", "g"], "pic": "🦵" },
-    { "w": "lip", "g": ["l", "i", "p"], "pic": "👄" },
-    { "w": "hut", "g": ["h", "u", "t"], "pic": "🛖" },
-    { "w": "tub", "g": ["t", "u", "b"], "pic": "🛁" },
-    { "w": "hug", "g": ["h", "u", "g"], "pic": "🤗" },
-    { "w": "bell", "g": ["b", "e", "ll"], "pic": "🔔" },
-    { "w": "doll", "g": ["d", "o", "ll"], "pic": "🪆" },
-    { "w": "lock", "g": ["l", "o", "ck"], "pic": "🔒" },
-    { "w": "van", "g": ["v", "a", "n"], "pic": "🚐" },
-    { "w": "jet", "g": ["j", "e", "t"], "pic": "🛩️" },
-    { "w": "box", "g": ["b", "o", "x"], "pic": "📦" },
-    { "w": "fox", "g": ["f", "o", "x"], "pic": "🦊" },
-    { "w": "six", "g": ["s", "i", "x"], "pic": "6️⃣" },
-    { "w": "web", "g": ["w", "e", "b"], "pic": "🕸️" },
-    { "w": "wet", "g": ["w", "e", "t"], "pic": "💦" },
-    { "w": "jam", "g": ["j", "a", "m"], "pic": "🍓" },
-    { "w": "fix", "g": ["f", "i", "x"], "pic": "🔧" },
-    { "w": "yum", "g": ["y", "u", "m"], "pic": "😋" },
-    { "w": "zip", "g": ["z", "i", "p"], "pic": "🤐" },
-    { "w": "buzz", "g": ["b", "u", "zz"], "pic": "🐝" },
-    { "w": "quack", "g": ["qu", "a", "ck"], "pic": "🦆" }
+  "3": [
+   "i",
+   "to"
   ],
-  "phrases": {
-    "find": "Can you find",
-    "which": "Which one is this?",
-    "build": "Can you build",
-    "tap": "Tap the sounds.",
-    "drive": "Now drive the digger!",
-    "yes1": "Well done!",
-    "yes2": "Brilliant!",
-    "yes3": "Super!",
-    "yes4": "You did it!",
-    "again": "Try again.",
-    "listen": "Listen.",
-    "reward": "Hooray! A new truck for your garage!",
-    "hello": "Hello! I'm Dig the digger. Let's play!"
+  "4": [
+   "no",
+   "go"
+  ],
+  "5": [
+   "into",
+   "he"
+  ],
+  "6": [
+   "she",
+   "we"
+  ],
+  "7": [
+   "me",
+   "be"
+  ]
+ },
+ "sentences": [
+  {
+   "s": "a pin in a tin",
+   "pic": "📌🥫"
   },
-  "vehicles": ["🚜", "🚚", "🚛", "🚒", "🚑", "🚓", "🚌", "🚕", "🏎️", "🚙", "🚐", "🚲", "🛵", "🚂", "🚁", "🚀", "✈️", "🚤", "⛵", "🛸", "🚔", "🚍", "🛻", "🚧"]
+  {
+   "s": "the man is sad",
+   "pic": "👨😢"
+  },
+  {
+   "s": "a map in a pan",
+   "pic": "🗺️🍳"
+  },
+  {
+   "s": "dad is in a tent",
+   "pic": "👨⛺"
+  },
+  {
+   "s": "a cat in a cap",
+   "pic": "🐈🧢"
+  },
+  {
+   "s": "i can dig",
+   "pic": "🙋⛏️"
+  },
+  {
+   "s": "the dog is on top",
+   "pic": "🐕⬆️"
+  },
+  {
+   "s": "a pig in a pot",
+   "pic": "🐖🍲"
+  },
+  {
+   "s": "a duck in the sun",
+   "pic": "🦆☀️"
+  },
+  {
+   "s": "mum got a red pen",
+   "pic": "👩🖊️"
+  },
+  {
+   "s": "the rat ran to the rock",
+   "pic": "🐀🪨"
+  },
+  {
+   "s": "go duck go",
+   "pic": "🦆💨"
+  },
+  {
+   "s": "a hen in a bed",
+   "pic": "🐔🛏️"
+  },
+  {
+   "s": "the bug is on a log",
+   "pic": "🐛🪵"
+  },
+  {
+   "s": "he has a red hat",
+   "pic": "👦🎩"
+  },
+  {
+   "s": "a bat ran into the hut",
+   "pic": "🦇🛖"
+  },
+  {
+   "s": "a fox in a box",
+   "pic": "🦊📦"
+  },
+  {
+   "s": "she has a jet",
+   "pic": "👧🛩️"
+  },
+  {
+   "s": "the van is wet",
+   "pic": "🚐💦"
+  },
+  {
+   "s": "we can fix the van",
+   "pic": "🔧🚐"
+  },
+  {
+   "s": "the duck can quack",
+   "pic": "🦆🗣️"
+  },
+  {
+   "s": "yum yum jam",
+   "pic": "😋🍓"
+  },
+  {
+   "s": "zip up the box",
+   "pic": "🤐📦"
+  },
+  {
+   "s": "the bug can buzz",
+   "pic": "🐛🔊"
+  }
+ ]
 }

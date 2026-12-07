@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Dig &amp; Read – Voice Recorder</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, sans-serif; background: #f4f1ea; color: #222; height: 100vh; display: flex; }
+  aside { width: 300px; background: #fff; border-right: 1px solid #ddd; overflow-y: auto; flex-shrink: 0; }
+  aside h3 { margin: 0; padding: 12px 14px 6px; font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; color: #888; position: sticky; top: 0; background: #fff; display: flex; justify-content: space-between; }
+  .item { display: flex; align-items: center; gap: 10px; padding: 7px 14px; cursor: pointer; font-size: .95rem; }
+  .item:hover { background: #f6f6f6; }
+  .item.cur { background: #ffe9a8; }
+  .item .tick { width: 20px; text-align: center; color: #2fb344; font-weight: 700; }
+  .item .lab { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  main { flex: 1; display: flex; flex-direction: column; align-items: center; padding: 28px; overflow-y: auto; }
+  .progress { width: 100%; max-width: 720px; display: flex; align-items: center; gap: 12px; font-size: .9rem; color: #666; }
+  .bar { flex: 1; height: 10px; background: #e3ddd0; border-radius: 5px; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: #2fb344; width: 0; transition: width .3s; }
+  .card { width: 100%; max-width: 720px; background: #fff; border-radius: 20px; padding: 28px; margin-top: 18px; box-shadow: 0 4px 18px rgba(0,0,0,.07); text-align: center; }
+  .kind { font-size: .8rem; text-transform: uppercase; letter-spacing: .08em; color: #999; }
+  .say { font-size: 5.5rem; font-weight: 800; line-height: 1.1; margin: 10px 0; }
+  .say.phrase { font-size: 2.4rem; }
+  .say .pic { font-size: 4rem; vertical-align: middle; margin-left: 12px; }
+  .gr { color: #888; font-size: 1.1rem; }
+  .tip { background: #fff8e1; border-radius: 12px; padding: 12px 16px; margin-top: 14px; font-size: 1.1rem; line-height: 1.45; }
+  .tip b { color: #c76a00; }
+  .meter { height: 14px; background: #eee; border-radius: 7px; overflow: hidden; margin: 8px 0 6px; position: relative; }
+  .meter .target { position: absolute; left: 45%; width: 30%; top: 0; bottom: 0; border-left: 2px solid #2fb34488; border-right: 2px solid #2fb34488; }
+  .microw { display: flex; gap: 18px; justify-content: center; flex-wrap: wrap; margin-top: 18px; font-size: .95rem; color: #555; align-items: center; }
+  .microw select { font: inherit; padding: 4px 6px; max-width: 280px; }
+  .microw input[type=range] { vertical-align: middle; width: 160px; }
+  .micnote { min-height: 1.3em; font-size: .9rem; margin-top: 6px; color: #888; }
+  .micnote.bad { color: #c62828; font-weight: 600; }
+  .meter i { display: block; height: 100%; width: 0; background: #2fb344; }
+  .meter.hot i { background: #e53935; }
+  canvas { width: 100%; height: 110px; background: #fafafa; border-radius: 12px; display: block; }
+  .msg { min-height: 1.5em; margin: 8px 0; color: #666; }
+  .msg.warn { color: #c62828; font-weight: 600; }
+  .btns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 8px; }
+  button { font: inherit; font-size: 1.05rem; padding: 12px 20px; border-radius: 12px; border: none; cursor: pointer; background: #eee; }
+  button:disabled { opacity: .35; cursor: default; }
+  button kbd { font-size: .75rem; background: rgba(0,0,0,.1); border-radius: 4px; padding: 1px 5px; margin-left: 6px; }
+  #rec { background: #e53935; color: #fff; min-width: 190px; }
+  #rec.on { background: #222; animation: pulse 1s infinite; }
+  #accept { background: #2fb344; color: #fff; }
+  @keyframes pulse { 50% { opacity: .75; } }
+  .help { max-width: 720px; color: #777; font-size: .85rem; margin-top: 16px; line-height: 1.5; }
+  .gate { position: fixed; inset: 0; background: rgba(244,241,234,.97); display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 14px; text-align: center; padding: 20px; }
+  .gate p { max-width: 520px; line-height: 1.5; }
+</style>
+</head>
+<body>
+<aside id="list"></aside>
+<main>
+  <div class="progress"><span id="count"></span><div class="bar"><i id="bar"></i></div></div>
+  <div class="card">
+    <div class="kind" id="kind"></div>
+    <div class="say" id="say"></div>
+    <div class="gr" id="gr"></div>
+    <div class="tip" id="tip"></div>
+    <div class="microw">
+      <label>🎤 <select id="mic"></select></label>
+      <label>Input level <input type="range" id="gain" min="0.05" max="2" step="0.05"> <span id="gainv"></span></label>
+    </div>
+    <div class="micnote" id="micnote"></div>
+    <div class="meter" id="meter"><i></i><span class="target"></span></div>
+    <canvas id="wave" width="1400" height="220"></canvas>
+    <div class="msg" id="msg"></div>
+    <div class="btns">
+      <button id="rec">● Record<kbd>Space</kbd></button>
+      <button id="play" disabled>▶ Play<kbd>P</kbd></button>
+      <button id="accept" disabled>✓ Accept &amp; next<kbd>Enter</kbd></button>
+      <button id="ctx" disabled title="Hear it the way the game will use it">🎮 In context<kbd>C</kbd></button>
+    </div>
+    <div class="btns" style="margin-top:14px">
+      <button id="prev">← Previous</button>
+      <button id="skip">Next →</button>
+    </div>
+  </div>
+  <div class="help">
+    Use a quiet room, the Mac's built-in microphone (or a wired one, not Bluetooth), and keep the same distance from it for every clip. About an arm's length from a laptop works well.
+    Press <b>Space</b> to start and Space again to stop. Silence is trimmed and the volume is evened out automatically, so what you hear on playback is exactly what the game will use.
+    Anything you haven't recorded yet keeps using the computer voice.
+  </div>
+</main>
+<div class="gate" id="gate">
+  <h2>Dig &amp; Read voice recorder</h2>
+  <p>About 100 short clips: the letter sounds first (the most important ones), then the words, then Dig's phrases.
+     It takes about 20–30 minutes, and you can stop and come back at any time. Your progress is saved.</p>
+  <button id="start" disabled style="background:#e53935;color:#fff;font-size:1.3rem;padding:14px 30px">🎤 Allow microphone &amp; start</button>
+  <p id="gateMsg" style="color:#c62828"></p>
+</div>
+
+<script>
+'use strict';
+/* ---------- the script ---------- */
+const SOUND_TIPS = {
+  s: ['sss', 'Like a snake. One long hiss, no “suh”.', 'sun'],
+  a: ['a', 'Short “a” as in <b>a</b>pple. Not “ay”.', 'ant'],
+  t: ['t', 'A quick, whispered tongue-tap. No voice and no “tuh”.', 'tap'],
+  p: ['p', 'A whispered puff of air from your lips. No “puh”.', 'pan'],
+  i: ['i', 'Short “i” as in <b>i</b>nsect.', 'in'],
+  n: ['nnn', 'Hum it through your nose and hold it. No “nuh”.', 'net'],
+  m: ['mmm', 'Like something tasty. Lips together, hold it. No “muh”.', 'mum'],
+  d: ['d', 'Short and crisp. Keep the “uh” after it as tiny as you can.', 'dog'],
+  g: ['g', 'Hard “g” as in <b>g</b>ate. Short, with the smallest possible “uh”.', 'gap'],
+  o: ['o', 'Short “o” as in <b>o</b>range or d<b>o</b>g.', 'on'],
+  k: ['k', 'A whispered click from the back of your throat. No voice. (Used for c, k and ck.)', 'kit'],
+  e: ['e', 'Short “e” as in <b>e</b>gg.', 'egg'],
+  u: ['u', 'Short “u” as in <b>u</b>mbrella or c<b>u</b>p.', 'up'],
+  r: ['rrr', 'Like a growling dog. Hold it, no “ruh”.', 'red'],
+  h: ['h', 'Just breath, like steaming up a window. Whispered.', 'hat'],
+  b: ['b', 'Short, with the smallest possible “uh”.', 'bus'],
+  f: ['fff', 'Top teeth on your bottom lip. Let the air out like a tyre.', 'fan'],
+  l: ['lll', 'Tongue behind your top teeth. Hold it, no “luh”.', 'leg'],
+  j: ['j', 'As in <b>j</b>am. Short.', 'jet'],
+  v: ['vvv', 'Like fff, but with your voice on. Buzzy lips.', 'van'],
+  w: ['w', 'Round your lips and keep it short, as in <b>w</b>eb.', 'web'],
+  x: ['ks', 'Two sounds, “k” then “s”, as at the end of bo<b>x</b>.', 'box'],
+  y: ['y', 'As in <b>y</b>es. Short.', 'yes'],
+  z: ['zzz', 'Like a buzzing bee. Hold it.', 'zip'],
+  qu: ['kw', '“k” then “w”, as in <b>qu</b>een.', 'queen'],
+};
+const PHRASE_TIPS = {
+  hello: 'Cheerful, as Dig. This plays the first time he opens the game.',
+  find: 'Leave it hanging. A letter sound plays straight after, e.g. “Can you find… sss”.',
+  which: 'Friendly question.',
+  build: 'Leave it hanging. The word plays straight after, e.g. “Can you build… cat”.',
+  listen: 'Gentle, as if about to tell a secret. The word is sounded out straight after.',
+  tap: 'Encouraging. Plays when a new word appears.',
+  drive: 'Excited!',
+  again: 'Kind and gentle, never disappointed.',
+  reward: 'Big celebration! He has just won a vehicle.',
+};
+let C, items = [], done = new Set(), cur = 0;
+
+function buildItems() {
+  const gfor = {}; Object.entries(C.graphemes).forEach(([g, s]) => (gfor[s] ||= []).push(g));
+  for (const sid of Object.keys(C.sounds)) {
+    const t = SOUND_TIPS[sid] || [sid, '', ''];
+    items.push({ key: 'sounds/' + sid, sec: 'Letter sounds', label: `${t[0]}`, say: t[0],
+      gr: `Written as: ${gfor[sid].join(', ')}  ·  as in “${t[2]}”`,
+      tip: `<b>Pure sound:</b> ${t[1]}`, ctx: ['phrases/find', 'SELF'] });
+  }
+  for (const w of C.words) {
+    items.push({ key: 'words/' + w.w, sec: 'Words', label: `${w.pic || (w.tricky ? "★" : "")} ${w.t || w.w}`, say: w.w, pic: w.pic,
+      gr: `Sounds: ${w.g.join(' – ')}`,
+      tip: 'Say it clearly and naturally, the way you would when you show him the picture.',
+      ctx: w.tricky ? ["SELF"] : [...w.g.map(g => "sounds/" + C.graphemes[g]), "GAP", "SELF"] });
+  }
+  for (const [k, text] of Object.entries(C.phrases)) {
+    items.push({ key: 'phrases/' + k, sec: 'Dig’s phrases', label: text, say: text, phrase: true,
+      gr: '', tip: PHRASE_TIPS[k] || 'Warm and encouraging, as Dig the digger.',
+      ctx: k === 'find' ? ['SELF', 'sounds/s'] : k === 'build' ? ['SELF', 'words/cat'] : ['SELF'] });
+  }
+}
+
+/* ---------- list ---------- */
+const $ = id => document.getElementById(id);
+function renderList() {
+  const secs = [...new Set(items.map(i => i.sec))];
+  $('list').innerHTML = secs.map(s => {
+    const its = items.map((it, i) => [it, i]).filter(([it]) => it.sec === s);
+    const n = its.filter(([it]) => done.has(it.key)).length;
+    return `<h3><span>${s}</span><span>${n}/${its.length}</span></h3>` + its.map(([it, i]) =>
+      `<div class="item ${i === cur ? 'cur' : ''}" data-i="${i}"><span class="tick">${done.has(it.key) ? '✓' : ''}</span><span class="lab">${it.label}</span></div>`).join('');
+  }).join('');
+  $('list').querySelectorAll('.item').forEach(e => e.onclick = () => go(+e.dataset.i));
+  const el = $('list').querySelector('.item.cur'); el && el.scrollIntoView({ block: 'nearest' });
+  $('count').textContent = `${done.size} of ${items.length} recorded`;
+  $('bar').style.width = (100 * done.size / items.length) + '%';
+}
+
+/* ---------- audio ---------- */
+let ac, stream, node, analyser, chunks = [], recording = false, take = null, recTimer = null;
+const MAX_SECS = 6;
+
+let gainNode, rawAnalyser, meterOn = false;
+async function initMic(deviceId) {
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  if (ac) await ac.close();
+  stream = await navigator.mediaDevices.getUserMedia({ audio: {
+    deviceId: deviceId ? { exact: deviceId } : undefined,
+    echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 } });
+  ac = new AudioContext();
+  const mic = ac.createMediaStreamSource(stream);
+  rawAnalyser = ac.createAnalyser(); rawAnalyser.fftSize = 1024; mic.connect(rawAnalyser);  // before the level slider, to spot real clipping
+  gainNode = ac.createGain(); gainNode.gain.value = +$('gain').value; mic.connect(gainNode);
+  const src = gainNode;
+  const hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 70;
+  analyser = ac.createAnalyser(); analyser.fftSize = 1024;
+  const code = `class R extends AudioWorkletProcessor { process(i) { const c = i[0] && i[0][0]; if (c) this.port.postMessage(c.slice(0)); return true; } } registerProcessor('rec', R);`;
+  await ac.audioWorklet.addModule(URL.createObjectURL(new Blob([code], { type: 'application/javascript' })));
+  node = new AudioWorkletNode(ac, 'rec');
+  node.port.onmessage = e => { if (recording) { chunks.push(e.data); autoStopCheck(e.data); } };
+  const mute = ac.createGain(); mute.gain.value = 0;
+  src.connect(hp); hp.connect(analyser); hp.connect(node); node.connect(mute); mute.connect(ac.destination);
+  await fillMics(); checkQuality();
+  if (!meterOn) { meterOn = true; meterLoop(); }
+}
+
+async function fillMics() {
+  const devs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput');
+  const curId = stream.getAudioTracks()[0].getSettings().deviceId;
+  $('mic').innerHTML = devs.map(d => `<option value="${d.deviceId}" ${d.deviceId === curId ? 'selected' : ''}>${d.label || 'Microphone'}</option>`).join('');
+}
+function checkQuality() {
+  const tr = stream.getAudioTracks()[0], st = tr.getSettings();
+  const rate = Math.min(st.sampleRate || 48000, ac.sampleRate);
+  const bt = /airpods|bluetooth|hands-free|headset|beats|buds/i.test(tr.label);
+  const n = $('micnote');
+  if (rate < 32000 || bt) {
+    n.className = 'micnote bad';
+    n.textContent = `“${tr.label}” records in low-quality Bluetooth call mode${rate < 32000 ? ` (${rate / 1000} kHz)` : ''}. “sss”, “fff” and “t” will sound muffled. Choose the Mac's built-in microphone (or a wired one) above. You can still listen through your AirPods.`;
+  } else {
+    n.className = 'micnote';
+    n.textContent = `Good quality (${Math.round(rate / 100) / 10} kHz). Aim for your voice to peak inside the green marks.`;
+  }
+}
+$('mic').onchange = async () => { if (!recording) { await initMic($('mic').value); localStorage.setItem('rec.mic', $('mic').value); } };
+$('gain').value = localStorage.getItem('rec.gain') || 1;
+const showGain = () => { $('gainv').textContent = Math.round($('gain').value * 100) + '%'; };
+showGain();
+$('gain').oninput = () => { showGain(); localStorage.setItem('rec.gain', $('gain').value); if (gainNode) gainNode.gain.value = +$('gain').value; };
+
+function meterLoop() {
+  const d = new Float32Array(analyser.fftSize);
+  const tick = () => {
+    analyser.getFloatTimeDomainData(d);
+    let pk = 0; for (const x of d) pk = Math.max(pk, Math.abs(x));
+    $('meter').firstElementChild.style.width = Math.min(100, pk * 110) + '%';
+    rawAnalyser.getFloatTimeDomainData(d); let rp = 0; for (const x of d) rp = Math.max(rp, Math.abs(x));
+    $('meter').classList.toggle('hot', pk > 0.95 || rp > 0.98);
+    requestAnimationFrame(tick);
+  };
+  tick();
+}
+
+// Keyboard taps: the first SKIP_START seconds are thrown away (the Space press), recording stops
+// by itself after STOP_QUIET seconds of quiet, and a manual stop cuts the last CUT_END seconds.
+const SKIP_START = 0.25, STOP_QUIET = 0.8, CUT_END = 0.3;
+let live = null;
+function autoStopCheck(c) {
+  const sr = ac.sampleRate; let sum = 0; for (const v of c) sum += v * v;
+  const rms = Math.sqrt(sum / c.length);
+  live.n += c.length; live.min = Math.min(live.min, rms);
+  if (live.n < sr * SKIP_START) return;
+  const th = Math.max(0.02, live.min * 6);
+  if (rms > th) { live.loud += c.length; live.quiet = 0; if (live.loud > sr * 0.06) live.speech = true; }
+  else if (rms < th * 0.6) live.quiet += c.length;
+  if (live.speech && live.quiet > sr * STOP_QUIET) stopRec(true);
+}
+
+function startRec() {
+  if (recording) return;
+  stopPlayback(); chunks = []; recording = true; take = null;
+  live = { n: 0, min: 1, loud: 0, quiet: 0, speech: false };
+  $('rec').classList.add('on'); $('rec').innerHTML = '■ Stop<kbd>Space</kbd>';
+  $('msg').className = 'msg'; $('msg').textContent = 'Recording… say it, then stay quiet and it stops by itself.';
+  $('play').disabled = $('accept').disabled = true;
+  recTimer = setTimeout(() => stopRec(true), MAX_SECS * 1000);
+}
+
+function stopRec(auto) {
+  if (!recording) return;
+  clearTimeout(recTimer);
+  recording = false;           // stop collecting straight away, before the key's click arrives
+  {
+    $('rec').classList.remove('on'); $('rec').innerHTML = '● Re-record<kbd>Space</kbd>';
+    const n = chunks.reduce((a, c) => a + c.length, 0), raw = new Float32Array(n);
+    let o = 0; for (const c of chunks) { raw.set(c, o); o += c.length; }
+    const r = processTake(raw, ac.sampleRate, SKIP_START, auto ? 0 : CUT_END);
+    if (!r.data) { $('msg').className = 'msg warn'; $('msg').textContent = r.warn; drawWave(raw); return; }
+    take = r.data; drawWave(take);
+    $('msg').className = 'msg' + (r.warn ? ' warn' : '');
+    $('msg').textContent = r.warn || `${(take.length / ac.sampleRate).toFixed(2)} s. Have a listen, then accept or re-record.`;
+    $('play').disabled = $('accept').disabled = false; $('ctx').disabled = false;
+    $('play').onclick = playTake;
+    playTake();
+  }
+}
+
+// Trim silence from both ends, normalise the volume, add tiny fades.
+function processTake(x, sr, cutStart = 0, cutEnd = 0) {
+  x = x.slice(Math.round(cutStart * sr), Math.max(Math.round(cutStart * sr), x.length - Math.round(cutEnd * sr)));
+  const win = Math.round(sr * 0.01), rms = [];
+  for (let i = 0; i < x.length; i += win) {
+    let s = 0, e = Math.min(x.length, i + win); for (let j = i; j < e; j++) s += x[j] * x[j];
+    rms.push(Math.sqrt(s / (e - i)));
+  }
+  if (!rms.length) return { warn: 'Nothing recorded.' };
+  const sorted = rms.slice().sort((a, b) => a - b);
+  const floor = sorted[Math.floor(sorted.length * 0.15)], top = sorted[sorted.length - 1];
+  let rawPeak = 0; for (const v of x) rawPeak = Math.max(rawPeak, Math.abs(v)); rawPeak /= Math.max(0.05, gainNode.gain.value);
+  if (top < 0.01) return { warn: 'That was very quiet. Check the right microphone is selected, or move closer.' };
+  const th = Math.max(floor * 3, top * 0.07);
+  // Find the loud stretches. Keep the loudest one (your voice) plus anything close to it or long;
+  // drop short, isolated clicks such as keyboard taps.
+  const regs = [];
+  rms.forEach((v, i) => {
+    if (v <= th) return;
+    const last = regs[regs.length - 1];
+    if (last && i - last.e <= 15) { last.e = i; last.en += v * v; } else regs.push({ s: i, e: i, en: v * v });
+  });
+  if (!regs.length) return { warn: 'Couldn’t pick out your voice from the background noise. Try again somewhere quieter.' };
+  let m = 0; regs.forEach((g, i) => { if (g.en > regs[m].en) m = i; });
+  let lo = m, hi = m;
+  const keep = (g, gap) => gap <= 30 || g.e - g.s >= 10;
+  while (lo > 0 && keep(regs[lo - 1], regs[lo].s - regs[lo - 1].e)) lo--;
+  while (hi < regs.length - 1 && keep(regs[hi + 1], regs[hi + 1].s - regs[hi].e)) hi++;
+  let a = regs[lo].s, b = regs[hi].e;
+  a = Math.max(0, a * win - Math.round(sr * 0.05));
+  b = Math.min(x.length, (b + 1) * win + Math.round(sr * 0.12));
+  const y = x.slice(a, b);
+  let pk = 0; for (const v of y) pk = Math.max(pk, Math.abs(v));
+  const k = 0.89 / pk; for (let i = 0; i < y.length; i++) y[i] *= k;
+  const f = Math.round(sr * 0.01);
+  for (let i = 0; i < f && i < y.length / 2; i++) { y[i] *= i / f; y[y.length - 1 - i] *= i / f; }
+  let warn = '';
+  if (rawPeak > 0.98) warn = 'It clipped (too loud). Turn the input level down, or move back a little, then re-record.';
+  else if (floor > top * 0.25) warn = 'Lots of background noise. Try somewhere quieter if you can.';
+  else if (y.length / sr > 3.5) warn = 'That’s quite long. Check there isn’t extra noise at the start or end.';
+  return { data: y, warn };
+}
+
+function drawWave(d) {
+  const cv = $('wave'), g = cv.getContext('2d'), w = cv.width, h = cv.height;
+  g.clearRect(0, 0, w, h); g.fillStyle = '#5c8df6';
+  const step = Math.max(1, Math.floor(d.length / w));
+  for (let x = 0; x < w; x++) {
+    let mx = 0; for (let j = x * step; j < (x + 1) * step && j < d.length; j++) mx = Math.max(mx, Math.abs(d[j]));
+    const bh = Math.max(1, mx * h * 0.95); g.fillRect(x, (h - bh) / 2, 1, bh);
+  }
+}
+
+let playing = [];
+function stopPlayback() { playing.forEach(s => { try { s.stop(); } catch {} }); playing = []; }
+function playBuffer(b) {
+  return new Promise(res => { const s = ac.createBufferSource(); s.buffer = b; s.connect(ac.destination); s.onended = res; playing.push(s); s.start(); });
+}
+function toBuffer(d) { const b = ac.createBuffer(1, d.length, ac.sampleRate); b.copyToChannel(d, 0); return b; }
+function playTake() { if (take) { stopPlayback(); playBuffer(toBuffer(take)); } }
+
+async function fetchClip(key) {   // your recording if there is one, otherwise the game's current clip
+  for (const url of [`/api/clip?key=${key}`, `/audio/${key}.m4a`]) {
+    const r = await fetch(url); if (r.ok) return ac.decodeAudioData(await r.arrayBuffer());
+  }
+  return null;
+}
+async function playContext() {
+  const it = items[cur]; stopPlayback();
+  for (const part of it.ctx) {
+    if (part === 'GAP') { await new Promise(r => setTimeout(r, 500)); continue; }
+    const b = part === 'SELF' ? (take ? toBuffer(take) : await fetchClip(it.key)) : await fetchClip(part);
+    if (b) { await playBuffer(b); await new Promise(r => setTimeout(r, part.startsWith('sounds/') ? 300 : 150)); }
+  }
+}
+
+function wavBytes(d, sr) {
+  const n = d.length, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+  const str = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  str(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); str(8, 'WAVE'); str(12, 'fmt ');
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+  str(36, 'data'); v.setUint32(40, n * 2, true);
+  for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, d[i])) * 32767, true);
+  return buf;
+}
+
+async function accept() {
+  if (!take) return;
+  const it = items[cur];
+  $('accept').disabled = true; $('msg').className = 'msg'; $('msg').textContent = 'Saving…';
+  const r = await fetch(`/api/save?key=${it.key}`, { method: 'POST', body: wavBytes(take, ac.sampleRate) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { $('msg').className = 'msg warn'; $('msg').textContent = 'Save failed: ' + (j.error || r.status); $('accept').disabled = false; return; }
+  done.add(it.key);
+  const nxt = items.findIndex((x, i) => i > cur && !done.has(x.key));
+  go(nxt >= 0 ? nxt : Math.min(cur + 1, items.length - 1));
+}
+
+/* ---------- navigation ---------- */
+async function go(i) {
+  if (recording) return;
+  stopPlayback(); cur = i; take = null;
+  const it = items[i];
+  $('kind').textContent = it.sec + (done.has(it.key) ? '  ·  ✓ recorded' : '');
+  $('say').className = 'say' + (it.phrase ? ' phrase' : '');
+  $('say').innerHTML = it.phrase ? `“${it.say}”` : `${it.say}${it.pic ? `<span class="pic">${it.pic}</span>` : ''}`;
+  $('gr').textContent = it.gr; $('tip').innerHTML = it.tip;
+  $('rec').innerHTML = (done.has(it.key) ? '● Re-record' : '● Record') + '<kbd>Space</kbd>';
+  $('play').disabled = $('accept').disabled = true;
+  $('ctx').disabled = false;
+  $('msg').className = 'msg'; $('msg').textContent = done.has(it.key) ? 'Already recorded. Press P to hear it, or record again to replace it.' : '';
+  drawWave(new Float32Array(0));
+  renderList();
+  if (done.has(it.key)) { const b = await fetchClip(it.key); if (b && cur === i) { $('play').disabled = false; $('play').onclick = () => { stopPlayback(); playBuffer(b); }; drawWave(b.getChannelData(0)); } }
+  else $('play').onclick = playTake;
+}
+
+$('rec').onclick = () => recording ? stopRec() : startRec();
+$('accept').onclick = accept;
+$('ctx').onclick = playContext;
+$('prev').onclick = () => go(Math.max(0, cur - 1));
+$('skip').onclick = () => go(Math.min(items.length - 1, cur + 1));
+document.addEventListener('keydown', e => {
+  if (!ac || e.repeat) return;
+  if (e.code === 'Space') { e.preventDefault(); recording ? stopRec() : startRec(); }
+  else if (e.key === 'Enter') { e.preventDefault(); if (!$('accept').disabled) accept(); }
+  else if (e.key === 'p' || e.key === 'P') { if (take) playTake(); else $('play').click(); }
+  else if (e.key === 'c' || e.key === 'C') playContext();
+  else if (e.key === 'ArrowLeft') $('prev').click();
+  else if (e.key === 'ArrowRight') $('skip').click();
+});
+$('start').onclick = async () => {
+  try {
+    try { await initMic(localStorage.getItem('rec.mic') || undefined); } catch { await initMic(); }
+    const first = items.findIndex(x => !done.has(x.key));
+    await go(first >= 0 ? first : 0);
+    $('gate').remove();
+  } catch (e) { $('gateMsg').textContent = 'Couldn’t open the microphone: ' + e.message; }
+};
+
+(async () => {
+  C = await fetch('/content.json').then(r => r.json());
+  buildItems();
+  const s = await fetch('/api/status').then(r => r.json());
+  s.done.forEach(k => done.add(k));
+  renderList();
+  $('start').disabled = false;
+})();
+</script>
+</body>
+</html>

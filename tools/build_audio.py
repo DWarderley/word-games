@@ -7,6 +7,8 @@
 Every clip is trimmed of leading/trailing silence and peak-normalised so the
 volume is even. Needs: espeak-ng (brew install espeak-ng), macOS say + afconvert.
 
+Clips you've recorded with tools/recorder are skipped.
+
 Usage: python3 tools/build_audio.py [--only sounds|words|phrases] [--voice Daniel]
 """
 import argparse, json, os, struct, subprocess, tempfile, wave
@@ -48,7 +50,14 @@ def to_m4a(wav, out):
     run('afconvert', '-f', 'm4af', '-d', 'aac', '-b', '64000', wav, out)
 
 
+def recorded(folder, key):
+    """True if there's a voice recording for this clip; the generator never overwrites those."""
+    return os.path.exists(os.path.join(ROOT, 'tools', 'recordings', folder, key + '.wav'))
+
+
 def make_sound(tmp, sid, spec):
+    if recorded('sounds', sid):
+        return
     raw = os.path.join(tmp, f's_{sid}.wav')
     run('espeak-ng', '-v', 'en-gb', '-s', str(spec.get('speed', 110)), '-a', '180',
         '-w', raw, f'[[{spec["ph"]}]]')
@@ -58,6 +67,8 @@ def make_sound(tmp, sid, spec):
 
 
 def make_said(tmp, folder, key, text, voice, rate):
+    if recorded(folder, key):
+        return
     aiff = os.path.join(tmp, f'{folder}_{key}.aiff')
     run('say', '-v', voice, '-r', str(rate), '-o', aiff, text)
     raw = aiff[:-5] + '.wav'

@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html><body>
+<script type="importmap">{ "imports": { "three": "./three/build/three.module.js", "three/addons/": "./three/examples/jsm/" } }</script>
+<script type="module">
+import * as THREE from 'three';
+import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
+import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+
+const names = ['Barrelfbx','BatteryLarge','BatterySmall','Bolt','CarBattery','CarWheel','Hammer','Jerrycan','JerrycanLarge',
+  'Screwdriver','StorageShelf','TrashCan','WoodenPallet','Workbench','WrenchLarge','WrenchMedium','WrenchSmall'];
+
+window.run = async () => {
+  const tex = await new THREE.TextureLoader().loadAsync('palette.png');
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.NearestFilter;
+  const loader = new FBXLoader();
+  const scene = new THREE.Scene();
+  const info = {}; let shared = null;
+  for (const n of names) {
+    const obj = await loader.loadAsync(`fbx/${n}.fbx`);
+    obj.updateMatrixWorld(true);
+    // bake every mesh into one geometry in metres, Y up, sitting on the floor, centred
+    const geos = [];
+    const mats = new Set();
+    obj.traverse(o => {
+      if (!o.isMesh) return;
+      const g = o.geometry.clone(); g.applyMatrix4(o.matrixWorld);
+      for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k);
+      g.clearGroups();
+      geos.push(g.index ? g.toNonIndexed() : g);
+      [].concat(o.material).forEach(m => mats.add(m.name));
+    });
+    const { mergeGeometries } = await import('three/addons/utils/BufferGeometryUtils.js');
+    const geo = mergeGeometries(geos);
+    geo.computeBoundingBox();
+    let bb = geo.boundingBox, size = bb.getSize(new THREE.Vector3());
+    const scale = 0.01;   // the pack is modelled in centimetres
+    geo.scale(scale, scale, scale); geo.computeBoundingBox(); bb = geo.boundingBox;
+    const c = bb.getCenter(new THREE.Vector3());
+    geo.translate(-c.x, -bb.min.y, -c.z);
+    geo.computeBoundingBox(); size = geo.boundingBox.getSize(new THREE.Vector3());
+    const metallic = [...mats].some(m => /metal/i.test(m));
+    const mat = shared || (shared = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.8, metalness: 0, name: 'Palette' }));
+    const mesh = new THREE.Mesh(geo, mat); mesh.name = n.replace('fbx', '');
+    scene.add(mesh);
+    info[mesh.name] = { size: size.toArray().map(v => +v.toFixed(2)), mats: [...mats], hasUV: !!geo.attributes.uv, tris: geo.attributes.position.count / 3 };
+  }
+  const glb = await new GLTFExporter().parseAsync(scene, { binary: true });
+  const u8 = new Uint8Array(glb); let bin = '';
+  for (let i = 0; i < u8.length; i += 0x8000) bin += String.fromCharCode(...u8.subarray(i, i + 0x8000));
+  const b64 = btoa(bin);
+  return { info, b64 };
+};
+window.ready = true;
+</script>
+</body></html>
