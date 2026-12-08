@@ -1,5 +1,6 @@
-// Offline cache. Bump VERSION whenever you change any file so the phone picks up the update.
-const VERSION = 'dig-v11';
+// Offline cache. Bump the version whenever you change any file so the phone picks up the update:
+// run python3 tools/bump_version.py (it changes this line and APP_VERSION in js/app.js together).
+const VERSION = 'dig-v12';
 const CORE = ['./', 'index.html', 'css/style.css', 'js/app.js', 'content.json', 'fonts/andika-bold.woff2',
   'manifest.webmanifest', 'js/garage3d.js', 'js/map3d.js', 'js/vehicles3d.js', 'js/vendor/three.module.min.js',
   'js/vendor/addons/loaders/GLTFLoader.js', 'js/vendor/addons/utils/BufferGeometryUtils.js', 'js/vendor/addons/libs/meshopt_decoder.module.js', 'models/garage-props.glb', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];

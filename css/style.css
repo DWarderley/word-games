@@ -362,3 +362,6 @@ button { font: inherit; color: inherit; border: none; cursor: pointer; }
 .pic:has(.wimg), .crate:has(.wimg) { padding: 7px; }
 .credits { font-size: .8rem; line-height: 1.5; font-family: system-ui, sans-serif; font-weight: 400; }
 .credits a { color: inherit; }
+
+/* version number, bottom-left on every screen */
+.app-ver{position:fixed;left:calc(8px + env(safe-area-inset-left));bottom:calc(4px + env(safe-area-inset-bottom));font:11px system-ui,sans-serif;color:#555;background:rgba(255,255,255,.75);padding:1px 6px;border-radius:8px;pointer-events:none;z-index:999}

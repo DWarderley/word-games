@@ -1,6 +1,7 @@
 /* Dig & Read — a phonics game for pre-schoolers (UK English, synthetic phonics). */
 'use strict';
 
+const APP_VERSION = 12;    // shown bottom-left; bump with tools/bump_version.py (keeps sw.js in step)
 const ROUND = 5;            // questions per free-play round
 const STORE = 'digread.v1';
 
@@ -1047,6 +1048,7 @@ function parent() {
   // vehicles used to come with any first finish: count those levels as won
   if (!P.wonSet) { for (const id in P.levels) if (P.levels[id] > 0) P.won[id] = 1; P.wonSet = 1; save(); }
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
+  document.body.insertAdjacentHTML('beforeend', `<div class="app-ver">v${APP_VERSION}</div>`);
   document.addEventListener('visibilitychange', () => { if (!document.hidden && ctx) ctx.resume(); });
   start();
 })();

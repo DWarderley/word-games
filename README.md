@@ -75,7 +75,7 @@ To try it on this Mac: `python3 -m http.server 8765`, then open http://127.0.0.1
 3. Each clip shows what to say and how. Press Space to record and Space to stop. It plays back automatically. Press Enter to accept, or Space to record it again.
    - **In context** (C) plays the clip the way the game uses it. For a word, that's its letter sounds and then the word.
 4. Accepted clips go straight into `audio/` for the game. Master copies are kept in `tools/recordings/`, which isn't uploaded to GitHub.
-5. Bump `VERSION` in `sw.js`, then commit and push.
+5. Run `python3 tools/bump_version.py`, then commit and push.
 
 ## Changing things
 
@@ -85,4 +85,4 @@ To try it on this Mac: `python3 -m http.server 8765`, then open http://127.0.0.1
   - Words and phrases use the macOS UK voice "Daniel".
 - **Words with no picture:** action words that a picture can't show clearly (sat, pat, nap, kid) and American picture words (cab, cap, tub) have no `pic`. He still reads and builds them. Build it plays the word from a 🔊 button instead of showing a picture, and group 1 (s a t p, where only "tap" has a picture) has no Digger talk or Drive the word level.
 - **Photos:** where an emoji would be unclear (hen, jet, net, jam, buzz, bug, cup, lip, mop), a word has `img` (a 320×320 JPEG in `images/words/`) and `credit` in `content.json`. The emoji stays as a fallback. The photos are from Wikimedia Commons under free licences (public domain, CC0, CC BY or CC BY-SA), and the grown-ups screen lists the credits that those licences require. Keep a credit with any new photo.
-- **Updating the version on the phone:** bump `VERSION` in `sw.js` when you change anything, so phones pick up the new files.
+- **Version number:** the small number in the bottom-left corner (v12 and so on). Run `python3 tools/bump_version.py` whenever anything changes. It adds one to `APP_VERSION` in `js/app.js` and to `VERSION` in `sw.js`, and the new cache name makes phones download the new files. If the corner shows the new number on the phone, the update has arrived.
