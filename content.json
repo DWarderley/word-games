@@ -220,8 +220,7 @@
     "p",
     "a",
     "t"
-   ],
-   "pic": "🤚"
+   ]
   },
   {
    "w": "sat",
@@ -229,8 +228,7 @@
     "s",
     "a",
     "t"
-   ],
-   "pic": "🪑"
+   ]
   },
   {
    "w": "tap",
@@ -256,8 +254,7 @@
     "n",
     "a",
     "p"
-   ],
-   "pic": "😴"
+   ]
   },
   {
    "w": "map",
@@ -319,8 +316,7 @@
     "c",
     "a",
     "p"
-   ],
-   "pic": "🧢"
+   ]
   },
   {
    "w": "dig",
@@ -337,8 +333,7 @@
     "k",
     "i",
     "d"
-   ],
-   "pic": "🧒"
+   ]
   },
   {
    "w": "pot",
@@ -356,7 +351,14 @@
     "o",
     "p"
    ],
-   "pic": "🧹"
+   "img": "images/words/mop.jpg",
+   "credit": {
+    "title": "Mop and bucket.jpg",
+    "author": "W.carter",
+    "licence": "CC BY-SA 4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Mop_and_bucket.jpg"
+   },
+   "pic": "🪣"
   },
   {
    "w": "duck",
@@ -437,7 +439,14 @@
     "e",
     "t"
    ],
-   "pic": "🥅"
+   "pic": "🥅",
+   "img": "images/words/net.jpg",
+   "credit": {
+    "title": "Sweep-net.jpg",
+    "author": "Kieren",
+    "licence": "CC BY 3.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Sweep-net.jpg"
+   }
   },
   {
    "w": "pen",
@@ -473,7 +482,14 @@
     "u",
     "p"
    ],
-   "pic": "☕"
+   "pic": "☕",
+   "img": "images/words/cup.jpg",
+   "credit": {
+    "title": "Teacup and Saucer MET DP260305.jpg",
+    "author": "Unknown",
+    "licence": "CC0",
+    "page": "https://commons.wikimedia.org/wiki/File:Teacup_and_Saucer_MET_DP260305.jpg"
+   }
   },
   {
    "w": "bus",
@@ -490,8 +506,7 @@
     "c",
     "a",
     "b"
-   ],
-   "pic": "🚕"
+   ]
   },
   {
    "w": "bed",
@@ -509,7 +524,14 @@
     "e",
     "n"
    ],
-   "pic": "🐔"
+   "pic": "🐔",
+   "img": "images/words/hen.jpg",
+   "credit": {
+    "title": "Light Sussex hen - Collingwood Children's Farm.jpg",
+    "author": "Alpha from Melbourne, Australia",
+    "licence": "CC BY-SA 2.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Light_Sussex_hen_-_Collingwood_Children%27s_Farm.jpg"
+   }
   },
   {
    "w": "hat",
@@ -536,7 +558,14 @@
     "u",
     "g"
    ],
-   "pic": "🐛"
+   "pic": "🐛",
+   "img": "images/words/bug.jpg",
+   "credit": {
+    "title": "Longhorn beetle (Glenea fasciata) Nyamebe Bepo.jpg",
+    "author": "Charles J. Sharp",
+    "licence": "CC BY-SA 4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Longhorn_beetle_(Glenea_fasciata)_Nyamebe_Bepo.jpg"
+   }
   },
   {
    "w": "fan",
@@ -572,7 +601,14 @@
     "i",
     "p"
    ],
-   "pic": "👄"
+   "pic": "👄",
+   "img": "images/words/lip.jpg",
+   "credit": {
+    "title": "Pink Pout (16795048267).jpg",
+    "author": "Sharon & Nikki McCutcheon from We live in the United States, we are paying it forward and spreading love worldwide!",
+    "licence": "CC BY 2.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Pink_Pout_(16795048267).jpg"
+   }
   },
   {
    "w": "hut",
@@ -589,8 +625,7 @@
     "t",
     "u",
     "b"
-   ],
-   "pic": "🛁"
+   ]
   },
   {
    "w": "hug",
@@ -600,6 +635,33 @@
     "g"
    ],
    "pic": "🤗"
+  },
+  {
+   "w": "bin",
+   "g": [
+    "b",
+    "i",
+    "n"
+   ],
+   "pic": "🗑️"
+  },
+  {
+   "w": "bag",
+   "g": [
+    "b",
+    "a",
+    "g"
+   ],
+   "pic": "👜"
+  },
+  {
+   "w": "kiss",
+   "g": [
+    "k",
+    "i",
+    "ss"
+   ],
+   "pic": "💋"
   },
   {
    "w": "bell",
@@ -644,7 +706,14 @@
     "e",
     "t"
    ],
-   "pic": "🛩️"
+   "pic": "🛩️",
+   "img": "images/words/jet.jpg",
+   "credit": {
+    "title": "105 Polish Air Force MiG-29A Fulcrum ILA Berlin 2016 10.jpg",
+    "author": "Julian Herzog (Website)",
+    "licence": "CC BY 4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:105_Polish_Air_Force_MiG-29A_Fulcrum_ILA_Berlin_2016_10.jpg"
+   }
   },
   {
    "w": "box",
@@ -674,6 +743,16 @@
    "pic": "6️⃣"
   },
   {
+   "w": "taxi",
+   "g": [
+    "t",
+    "a",
+    "x",
+    "i"
+   ],
+   "pic": "🚕"
+  },
+  {
    "w": "web",
    "g": [
     "w",
@@ -698,7 +777,14 @@
     "a",
     "m"
    ],
-   "pic": "🍓"
+   "pic": "🍓",
+   "img": "images/words/jam.jpg",
+   "credit": {
+    "title": "Strawberry jam.jpg",
+    "author": "Original uploader was Emir214 at tl.wikipedia",
+    "licence": "CC BY-SA 3.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Strawberry_jam.jpg"
+   }
   },
   {
    "w": "fix",
@@ -734,7 +820,14 @@
     "u",
     "zz"
    ],
-   "pic": "🐝"
+   "pic": "🐝",
+   "img": "images/words/buzz.jpg",
+   "credit": {
+    "title": "Honey bee flying.JPG",
+    "author": "Devcore",
+    "licence": "CC0",
+    "page": "https://commons.wikimedia.org/wiki/File:Honey_bee_flying.JPG"
+   }
   },
   {
    "w": "quack",
@@ -863,7 +956,8 @@
     "h",
     "a",
     "s"
-   ]
+   ],
+   "spell": false
   },
   {
    "w": "into",
@@ -925,7 +1019,7 @@
   "yes2": "Brilliant!",
   "yes3": "Super!",
   "yes4": "You did it!",
-  "again": "Try again.",
+  "again": "Now you try.",
   "listen": "Listen.",
   "reward": "Hooray! A new truck for your garage!",
   "hello": "Hello! I'm Dig the digger. Let's play!",
@@ -936,10 +1030,13 @@
   "picture": "Which picture matches?",
   "boss": "Big race! Show me what you know!",
   "level": "Level complete!",
-  "another": "Let's try a different one.",
   "partner": "Find its partner.",
   "findbig": "Can you find the big letter that says",
-  "whichsays": "Which one says this word? Listen."
+  "whichsays": "Which one says this word? Listen.",
+  "slow": "Let's slow down and listen carefully.",
+  "turbo": "Turbo boost!",
+  "whichread": "Which one did you read?",
+  "nearly": "So close! Get two stars to win a new truck. Let's try again!"
  },
  "vehicles": [
   {
@@ -1630,8 +1727,8 @@
    "pic": "👨⛺"
   },
   {
-   "s": "a cat in a cap",
-   "pic": "🐈🧢"
+   "s": "a cat in a hat",
+   "pic": "🐈🎩"
   },
   {
    "s": "i can dig",

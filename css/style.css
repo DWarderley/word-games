@@ -20,7 +20,10 @@
   --safe-b: env(safe-area-inset-bottom, 0px);
 }
 
-* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+/* no text selection, copy menu or long-press pop-ups anywhere (a long press is a game gesture here) */
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+canvas { touch-action: none; }
+input { -webkit-user-select: auto; user-select: auto; }
 
 html, body {
   margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none;
@@ -329,3 +332,33 @@ button { font: inherit; color: inherit; border: none; cursor: pointer; }
 }
 .tick:disabled { opacity: .3; box-shadow: none; }
 .tick:not(:disabled) { animation: pop .35s; }
+
+/* listen first: answers dim until Dig has finished asking */
+.answers { transition: opacity .25s, filter .25s; }
+.stage.waiting .answers { opacity: .45; filter: saturate(.4); pointer-events: none; }
+.stage.waiting .hear-opts { opacity: .8; }
+.stage.waiting .tick { visibility: hidden; }
+
+/* turbo meter (three right in a row) */
+.turbo { width: 70px; display: flex; justify-content: flex-end; gap: 1px; }
+.turbo i { font-style: normal; font-size: 1.25rem; opacity: .25; filter: grayscale(1); transition: all .25s; }
+.turbo i.on { opacity: 1; filter: none; animation: pop .4s; }
+.turbo-fx { position: fixed; inset: 0; z-index: 50; pointer-events: none; overflow: hidden; }
+.tf-dig { position: absolute; top: 38%; left: -260px; width: 220px; animation: zoom 1.6s cubic-bezier(.5,0,.4,1) forwards; }
+.tf-dig .dig { width: 200px; }
+.tf-fire { position: absolute; left: -46px; top: 52px; font-size: 3.2rem; transform: scaleX(-1); }
+.tf-txt { position: absolute; top: 24%; width: 100%; text-align: center; font-size: 3.6rem; color: #ff6d00;
+  text-shadow: 0 4px 0 #fff, 0 0 18px #fff; animation: pop .5s; }
+@keyframes zoom { to { left: calc(100% + 60px); } }
+
+/* one-star finish: two stars win the truck */
+.nearly { font-size: 2rem; margin: -6px 0 10px; }
+.nearly .ns { color: var(--yellow); text-shadow: 0 2px 0 #c79100; }
+.big-btn.go { animation: pulse .9s infinite; }
+
+/* photo pictures (words whose emoji would be unclear) */
+.wimg { width: 100%; height: 100%; object-fit: cover; border-radius: 18px; display: block; pointer-events: none; }
+/* a frame round the photo, so the green (right) and glowing (this one) states still show */
+.pic:has(.wimg), .crate:has(.wimg) { padding: 7px; }
+.credits { font-size: .8rem; line-height: 1.5; font-family: system-ui, sans-serif; font-weight: 400; }
+.credits a { color: inherit; }

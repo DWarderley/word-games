@@ -11,14 +11,13 @@ const app = document.getElementById('app');
 
 /* ================= progress ================= */
 function loadProgress() {
-  const def = { sets: [1, 2, 3], gstat: {}, wstat: {}, garage: {}, rounds: 0, heard: false, levels: {}, cstat: {} };
+  const def = { sets: [1, 2, 3], gstat: {}, wstat: {}, garage: {}, rounds: 0, heard: false, levels: {}, cstat: {}, won: {} };
   try { return Object.assign(def, JSON.parse(localStorage.getItem(STORE)) || {}); } catch { return def; }
 }
 function save() { localStorage.setItem(STORE, JSON.stringify(P)); }
 function mark(table, key, ok) {
   const s = P[table][key] || (P[table][key] = { ok: 0, miss: 0 });
   ok ? s.ok++ : s.miss++;
-  if (!ok) roundMiss++;
   save();
 }
 
@@ -28,8 +27,12 @@ let LV = null;
 const enabledGraphemes = () => LV ? LV.g : C.sets.filter(s => P.sets.includes(s.id)).flatMap(s => s.graphemes);
 const picWords = () => C.words.filter(w => w.pic && !w.tricky);
 const enabledWords = () => { const g = new Set(enabledGraphemes()); return picWords().filter(w => w.g.every(x => g.has(x))); };
+// words to build from their sounds: any he can sound out with three or more sounds, picture or not (has: its s says /z/)
+const spellWords = () => decodable().filter(w => w.g.length >= 3 && w.spell !== false);
 const wordOf = w => C.words.find(x => x.w === w);
 const shown = w => w.t || w.w;
+// a word's picture: a photo where an emoji would be unclear (credits on the grown-ups screen), otherwise the emoji
+const picOf = w => w.img ? `<img class="wimg" src="${w.img}" alt="" draggable="false">` : w.pic;
 const soundOf = g => 'sounds/' + C.graphemes[g];
 const rand = n => Math.floor(Math.random() * n);
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rand(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -100,6 +103,12 @@ async function say(...items) {
 function blip(key) { return play(key); }
 
 /* ================= UI helpers ================= */
+// iPhone: a long press would select text or open the copy menu, which can cover the buttons.
+// Block it everywhere. The 3D scenes use pointer events, so stopping the touch's default there is safe.
+document.addEventListener('selectstart', e => e.preventDefault());
+document.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('selectionchange', () => { const s = getSelection(); if (s && s.rangeCount && !s.isCollapsed) s.removeAllRanges(); });
+document.addEventListener('touchstart', e => { if (e.target.tagName === 'CANVAS') e.preventDefault(); }, { passive: false });
 function h(html) { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; }
 let leave = null;          // cleanup for the current screen (3D scenes)
 function show(el) { stopAll(); if (leave) { try { leave(); } catch {} leave = null; } app.innerHTML = ''; app.appendChild(el); window.scrollTo(0, 0); }
@@ -138,7 +147,7 @@ function digSVG(cls = '') {
 function topbar(qi, onHome) {
   const el = h(`<div class="topbar"><button class="icon-btn" aria-label="Home">${LV ? '🏁' : '🏠'}</button>
     <div class="dots">${Array.from({ length: roundLen }, (_, i) => `<span class="${i < qi ? 'on' : ''}"></span>`).join('')}</div>
-    <div style="width:56px"></div></div>`);
+    <div class="turbo" aria-label="Turbo">${[0, 1, 2].map(k => `<i class="${k < RS.streak % 3 ? 'on' : ''}">🔥</i>`).join('')}</div></div>`);
   el.querySelector('button').onclick = onHome || exitTo;
   return el;
 }
@@ -157,9 +166,9 @@ const GAMES = [
   { id: 'find', name: 'Find the sound', ic: '🔤', fn: () => freePlay(makeFind), needWords: 0 },
   { id: 'talk', name: 'Digger talk', ic: '👂', fn: () => freePlay(makeTalk), needWords: 3 },
   { id: 'drive', name: 'Drive the word', ic: '🛣️', fn: () => freePlay(makeDrive), needWords: 2 },
-  { id: 'build', name: 'Build it', ic: '🧱', fn: () => freePlay(makeBuild), needWords: 2 },
+  { id: 'build', name: 'Build it', ic: '🧱', fn: () => freePlay(makeBuild), needWords: 0 },
   { id: 'case', name: 'Big and little', ic: '🔠', fn: () => freePlay(makeCase), needWords: 0 },
-  { id: 'hear', name: 'Which one?', ic: '🔊', fn: () => freePlay(makeHear), needWords: 2 },
+  { id: 'hear', name: 'Which one?', ic: '🔊', fn: () => freePlay(makeHear), needWords: 0 },
 ];
 
 // Free play: the games with the grown-ups' letter sets, outside the race track.
@@ -193,73 +202,155 @@ function holdToOpen(btn, fn) {
 
 /* ---------- round runner ---------- */
 // A round is a list of questions, each a function (qi, next). next() moves on; at the end onEnd(stars).
-// next(false) means he got it wrong: Dig has shown the right answer, and a different question takes its place
-// without filling a dot, so mashing buttons never gets him through. The missed one comes back later (pickWeighted).
+//
+// How the games keep him thinking instead of mashing, without ever telling him off:
+//  1. Listen first: the answers stay dimmed and can't be tapped until Dig has finished asking.
+//  2. Only a right answer at the first try fills a dot. A wrong one gets a short lesson (Dig says what he picked,
+//     then shows and says the right one), then the same question comes back with two choices for him to get
+//     right himself. That doesn't fill a dot either: a fresh question follows.
+//  3. Whatever he missed comes back two questions later (and more often after that, through pickWeighted).
+//  4. Two misses in a row: Dig says "Let's slow down" and questions have two choices until he gets one right.
+//  5. Three right in a row fills the turbo meter: Turbo boost!
+//  6. Stars count first-try answers, and a level's vehicle needs two stars (see levelDone).
+// So mashing is slow and dull, and careful play is quick and exciting. A round that goes badly still ends
+// after a while (MAX_EXTRA), so he's never stuck in it.
 let roundId = 0;           // bumped when leaving a game, so late callbacks don't resume it
 let roundLen = ROUND, roundMiss = 0, exitTo = () => map();
+const RS = { streak: 0, missRow: 0, extra: 0 };   // this round: right in a row, missed in a row, extra questions
+const MAX_EXTRA = 12;
 function runRound(qs, onEnd) {
   let qi = 0; const id = ++roundId; roundLen = qs.length; roundMiss = 0;
-  const next = (ok = true) => { if (id !== roundId) return; if (ok) qi++; if (qi >= qs.length) onEnd(starsFor(roundMiss)); else qs[qi](qi, next); };
+  Object.assign(RS, { streak: 0, missRow: 0, extra: 0 });
+  const next = async (ok = true) => {
+    if (id !== roundId) return;
+    if (ok) qi++;
+    else if (++RS.extra > MAX_EXTRA) qi = qs.length;
+    if (qi >= qs.length) return onEnd(starsFor(roundMiss));
+    if (!ok && RS.missRow === 2) { await say(300, 'phrases/slow', 300); if (id !== roundId) return; }
+    qs[qi](qi, next);
+  };
   qs[0](qi, next);
 }
-// questions with a mistake: 0–1 → 3 stars, 2–3 → 2, more → 1 (always at least one)
+// questions missed at the first try: 0–1 → 3 stars, 2–3 → 2, more → 1 (always at least one)
 const starsFor = m => m <= 1 ? 3 : m <= 3 ? 2 : 1;
 function freePlay(make) {
   LV = null; exitTo = home;
   const q = make(); runRound(Array(ROUND).fill(q), stars => doneScreen({ stars }));
 }
+// how many choices: two on a second go, or while he's struggling
+const nOpts = retry => retry || RS.missRow >= 2 ? 2 : 3;
+// a question's screen with its top bar
+function qScreen(qi) { const el = h(`<div class="screen"></div>`); el.appendChild(topbar(qi)); return el; }
+// The answers (.answers inside st) stay dimmed until Dig has finished asking (p resolves).
+function listenFirst(st, p) {
+  st.classList.add('waiting');
+  const open = () => st.classList.remove('waiting');
+  Promise.resolve(p).then(open, open); setTimeout(open, 15000);
+}
+// Missed things come back two questions later.
+function dueList() {
+  const d = [];
+  return {
+    add(key) { if (!d.some(x => x.key === key)) d.push({ key, n: 2 }); },
+    take(items, key) {
+      d.forEach(x => x.n--);
+      const i = d.findIndex(x => x.n <= 0 && items.some(it => key(it) === x.key));
+      if (i < 0) return null;
+      const k = d.splice(i, 1)[0].key; return items.find(it => key(it) === k);
+    },
+  };
+}
+// Score the first answer to a question (second goes don't count): his stats, the missed list, stars, turbo.
+// Returns true when this answer fills the turbo meter.
+function judge(ok, el, retry, table, key, due) {
+  if (retry) return false;
+  if (table) mark(table, key, ok);
+  if (!ok && due) due.add(key);
+  if (ok) { RS.streak++; RS.missRow = 0; } else { RS.streak = 0; RS.missRow++; roundMiss++; }
+  const lit = ok ? (RS.streak % 3 || 3) : 0;
+  el.querySelectorAll('.turbo i').forEach((p, k) => p.classList.toggle('on', k < lit));
+  return ok && RS.streak % 3 === 0;
+}
+// after a right answer (Dig has praised it): turbo if earned, then the next question
+async function finishQ(el, boost, next, retry) {
+  if (!el.isConnected) return;
+  if (boost) await turbo();
+  if (el.isConnected) next(!retry);
+}
+// A wrong answer: wiggle it, then glow the right one while Dig says the lines. True if still on screen.
+async function teach(el, picked, right, lines) {
+  wiggle(picked); await wait(350);
+  if (!el.isConnected) return false;
+  right && right.classList.add('show');
+  await say(...lines, 700);
+  return el.isConnected;
+}
+// Ask the same question again (two choices), unless the round has run long.
+function redo(q, qi, next, force) {
+  if (RS.extra >= MAX_EXTRA) return next(false);
+  RS.extra++; q(qi, next, force);
+}
+async function turbo() {
+  const fx = h(`<div class="turbo-fx"><div class="tf-dig">${digSVG()}<span class="tf-fire">🔥</span></div><div class="tf-txt">TURBO!</div></div>`);
+  document.body.appendChild(fx); setTimeout(() => fx.remove(), 3000);
+  await say('phrases/turbo'); await wait(500); fx.remove();
+}
+// words that look most like the target (cat: cap, hat, can), with a little randomness
+function closeness(a, b) {   // same letters in the same places count most
+  if (a.g.length === b.g.length) return a.g.filter((x, i) => b.g[i] === x).length + 0.5;
+  return a.g.filter(x => b.g.includes(x)).length * 0.5;
+}
+const closeOthers = (target, pool, n) => pool.filter(w => w.w !== target.w)
+  .map(w => ({ w, s: closeness(target, w) + Math.random() * 0.9 })).sort((a, b) => b.s - a.s).slice(0, n).map(o => o.w);
 
 /* ---------- 1. Find the sound ---------- */
 function makeFind() {
-  const recent = [];
-  return (qi, next) => {
-    const all = enabledGraphemes();
+  const recent = [], due = dueList();
+  const q = (qi, next, force) => {
+    const all = enabledGraphemes(), retry = !!force;
     // one grapheme per distinct sound (c/k/ck all make /k/)
     const bySound = {}; all.forEach(g => { (bySound[C.graphemes[g]] ||= []).push(g); });
-    const target = pickWeighted(all, g => g, 'gstat', recent);
-    recent.push(target); if (recent.length > 2) recent.shift();
-    const others = shuffle(Object.keys(bySound).filter(s => s !== C.graphemes[target])).slice(0, 2).map(s => bySound[s][rand(bySound[s].length)]);
+    const target = force?.target ?? due.take(all, g => g) ?? pickWeighted(all, g => g, 'gstat', recent);
+    if (!retry) { recent.push(target); if (recent.length > 2) recent.shift(); }
+    const others = shuffle(Object.keys(bySound).filter(s => s !== C.graphemes[target])).slice(0, nOpts(retry) - 1).map(s => bySound[s][rand(bySound[s].length)]);
     const opts = shuffle([target, ...others]);
-    let missed = false, done = false;
-    const el = h(`<div class="screen"></div>`);
-    el.appendChild(topbar(qi));
-    const st = h(`<div class="stage"><button class="speak-btn">${digSVG()}🔊</button><div class="tiles">${opts.map(g => `<button class="tile" data-g="${g}">${g}</button>`).join('')}</div></div>`);
+    let done = false;
+    const el = qScreen(qi);
+    const st = h(`<div class="stage"><button class="speak-btn">${digSVG()}🔊</button><div class="tiles answers">${opts.map(g => `<button class="tile" data-g="${g}">${g}</button>`).join('')}</div></div>`);
     el.appendChild(st);
-    const ask = () => say('phrases/find', 150, soundOf(target));
     st.querySelector('.speak-btn').onclick = () => say(soundOf(target));
     st.querySelectorAll('.tile').forEach(t => t.onclick = async () => {
-      if (done) return;
-      const g = t.dataset.g;
-      done = true;
-      if (C.graphemes[g] === C.graphemes[target]) {
-        t.classList.add('good'); mark('gstat', target, true); confetti();
-        await say(soundOf(target), 250, yes(), 300); next();
-      } else {   // say what he picked, show the right one, then a different question
-        wiggle(t); mark('gstat', target, false);
+      if (done) return; done = true;
+      const g = t.dataset.g, ok = C.graphemes[g] === C.graphemes[target];
+      const boost = judge(ok, el, retry, 'gstat', target, due);
+      if (ok) {
+        t.classList.add('good'); confetti();
+        await say(soundOf(target), 250, yes(), 300); finishQ(el, boost, next, retry);
+      } else {
         const right = [...st.querySelectorAll('.tile')].find(x => C.graphemes[x.dataset.g] === C.graphemes[target]);
-        await say(soundOf(g), 500); right.classList.add('show');
-        if (await say(soundOf(target), 400, soundOf(target), 600, 'phrases/another', 300)) next(false);
+        if (await teach(el, t, right, [soundOf(g), 500, soundOf(target), 400, soundOf(target)])) redo(q, qi, next, { target });
       }
     });
-    show(el); ask();
+    show(el);
+    listenFirst(st, say(...(retry ? ['phrases/again', 300] : ['phrases/find', 150]), soundOf(target)));
   };
+  return q;
 }
 
 /* ---------- 2. Digger talk (oral blending with letters shown) ---------- */
 function makeTalk() {
-  const recent = [];
-  return (qi, next) => {
-    const words = enabledWords();
-    const target = pickWeighted(words, w => w.w, 'wstat', recent);
-    recent.push(target.w); if (recent.length > 3) recent.shift();
-    const others = shuffle(words.filter(w => w.w !== target.w && w.pic !== target.pic)).slice(0, 2);
-    const opts = shuffle([target, ...others]);
-    let missed = false, done = false;
-    const el = h(`<div class="screen"></div>`);
-    el.appendChild(topbar(qi));
+  const recent = [], due = dueList();
+  const q = (qi, next, force) => {
+    const words = enabledWords(), retry = !!force;
+    const target = force?.target ?? due.take(words, w => w.w) ?? pickWeighted(words, w => w.w, 'wstat', recent);
+    if (!retry) { recent.push(target.w); if (recent.length > 3) recent.shift(); }
+    // close words (cat: cap, hat) so he has to listen to every sound
+    const opts = shuffle([target, ...closeOthers(target, words.filter(w => w.pic !== target.pic), nOpts(retry) - 1)]);
+    let done = false;
+    const el = qScreen(qi);
     const st = h(`<div class="stage"><button class="speak-btn">${digSVG()}🔊</button>
       <div class="slots">${target.g.map(() => `<div class="slot"></div>`).join('')}</div>
-      <div class="pics">${opts.map(w => `<button class="pic" data-w="${w.w}">${w.pic}</button>`).join('')}</div></div>`);
+      <div class="pics answers">${opts.map(w => `<button class="pic" data-w="${w.w}">${picOf(w)}</button>`).join('')}</div></div>`);
     el.appendChild(st);
     const slots = [...st.querySelectorAll('.slot')];
     const robot = async () => {
@@ -274,44 +365,43 @@ function makeTalk() {
     };
     st.querySelector('.speak-btn').onclick = robot;
     st.querySelectorAll('.pic').forEach(p => p.onclick = async () => {
-      if (done) return;
-      const w = p.dataset.w;
-      done = true;
-      if (w === target.w) {
-        p.classList.add('good'); mark('wstat', target.w, true);
-        slots.forEach(s => s.classList.add('filled')); confetti();
-        await say('words/' + target.w, 350, yes(), 300); next();
-      } else {
-        wiggle(p); mark('wstat', target.w, false);
-        await say('words/' + w, 500);
-        st.querySelector(`.pic[data-w="${target.w}"]`).classList.add('show');
-        slots.forEach((s, i) => { s.textContent = target.g[i]; s.classList.add('filled'); });
-        if (await say('words/' + target.w, 600, 'phrases/another', 300)) next(false);
-      }
+      if (done) return; done = true;
+      const w = p.dataset.w, ok = w === target.w;
+      const boost = judge(ok, el, retry, 'wstat', target.w, due);
+      slots.forEach((s, i) => { s.textContent = target.g[i]; s.classList.add('filled'); });
+      if (ok) {
+        p.classList.add('good'); confetti();
+        await say('words/' + target.w, 350, yes(), 300); finishQ(el, boost, next, retry);
+      } else if (await teach(el, p, st.querySelector(`.pic[data-w="${target.w}"]`), ['words/' + w, 500, 'words/' + target.w])) redo(q, qi, next, { target });
     });
     show(el);
-    (async () => { if (await say('phrases/listen', 300)) robot(); })();
+    listenFirst(st, (async () => { if (await say(retry ? 'phrases/again' : 'phrases/listen', 300)) await robot(); })());
   };
+  return q;
 }
 
 /* ---------- 3. Drive the word (blending) ---------- */
+// Tap each letter's sound, drive Dig along to blend them, then "Which one did you read?": he picks the picture.
+// Dig never says the word first, so he has to blend it himself.
 function makeDrive() {
-  const recent = [];
-  return (qi, next) => {
-    const target = pickWeighted(enabledWords(), w => w.w, 'wstat', recent);
-    recent.push(target.w); if (recent.length > 3) recent.shift();
-    const el = h(`<div class="screen"></div>`);
-    el.appendChild(topbar(qi));
+  const recent = [], due = dueList();
+  const q = (qi, next, force) => {
+    const words = enabledWords(), retry = !!force;
+    const target = force?.target ?? due.take(words, w => w.w) ?? pickWeighted(words, w => w.w, 'wstat', recent);
+    if (!retry) { recent.push(target.w); if (recent.length > 3) recent.shift(); }
+    const opts = shuffle([target, ...closeOthers(target, words.filter(w => w.pic !== target.pic), nOpts(retry) - 1)]);
+    const el = qScreen(qi);
     const st = h(`<div class="stage">
       <div class="crate">?</div>
       <div><div class="word">${target.g.map((g, i) => `<div class="gph ${i === 0 ? 'next' : ''}" data-i="${i}"><button class="tile">${g}</button>
         <div class="btnmark">${g.length > 1 ? '<span class="dash"></span>' : '<span class="dot"></span>'}</div></div>`).join('')}</div>
-      <div class="road off"><span class="flag">🏁</span><div class="mini">${digSVG()}</div></div></div></div>`);
+      <div class="road off"><span class="flag">🏁</span><div class="mini">${digSVG()}</div></div></div>
+      <div class="pics answers hide">${opts.map(w => `<button class="pic" data-w="${w.w}">${picOf(w)}</button>`).join('')}</div></div>`);
     el.appendChild(st);
     const gphs = [...st.querySelectorAll('.gph')];
-    const road = st.querySelector('.road'), mini = st.querySelector('.mini'), crate = st.querySelector('.crate');
+    const road = st.querySelector('.road'), mini = st.querySelector('.mini'), crate = st.querySelector('.crate'), picsEl = st.querySelector('.pics');
     const tapped = new Set();
-    let phase = 'tap', missedSay = false;
+    let phase = 'tap', missedSay = false, done = false;
 
     gphs.forEach((gp, i) => gp.onclick = async () => {
       const t = gp.querySelector('.tile');
@@ -333,13 +423,13 @@ function makeDrive() {
     const sound = i => { played.add(i); const t = gphs[i].querySelector('.tile'); t.classList.add('lit'); queue = queue.then(() => play(soundOf(target.g[i]))).then(() => t.classList.remove('lit')); };
     const maxX = () => road.clientWidth - mini.clientWidth;
     const setX = x => { mini.style.left = x + 'px'; const nose = x + mini.clientWidth * 0.75; centres().forEach((c, i) => { if (nose >= c && !played.has(i)) sound(i); }); if (x >= maxX() - 4) finish(); };
+    // at the flag: a pause so he can say the word himself, then he shows which word it was
     const finish = async () => {
       if (finished) return; finished = true; road.classList.remove('ready');
-      await queue; await wait(900);     // a pause so he can say the word himself first
+      await queue; await wait(900);
       if (!el.isConnected) return;
-      crate.textContent = target.pic; crate.classList.add('open');
-      mark('wstat', target.w, true); confetti();
-      await say('words/' + target.w, 400, 'words/' + target.w, 300, yes(), 400); next();
+      phase = 'pick'; road.classList.add('hide'); picsEl.classList.remove('hide');
+      listenFirst(st, say('phrases/whichread'));
     };
     const auto = async () => {
       mini.classList.remove('dragging');
@@ -369,30 +459,46 @@ function makeDrive() {
     const up = () => { if (!dragging) return; dragging = false; mini.classList.remove('dragging'); if (!moved) auto(); };
     road.addEventListener('pointerup', up); road.addEventListener('pointercancel', up);
 
+    picsEl.querySelectorAll('.pic').forEach(p => p.onclick = async () => {
+      if (done) return; done = true;
+      const w = p.dataset.w, ok = w === target.w;
+      const boost = judge(ok, el, retry, 'wstat', target.w, due);
+      if (ok) {
+        p.classList.add('good'); crate.innerHTML = picOf(target); crate.classList.add('open'); confetti();
+        await say('words/' + target.w, 400, 'words/' + target.w, 300, yes(), 400); finishQ(el, boost, next, retry);
+      } else {
+        // blend it for him: each sound, then the word
+        const lines = ['words/' + w, 600];
+        target.g.forEach(g => lines.push(soundOf(g), 200));
+        lines.push(300, 'words/' + target.w);
+        if (await teach(el, p, picsEl.querySelector(`.pic[data-w="${target.w}"]`), lines)) redo(q, qi, next, { target });
+      }
+    });
+
     show(el);
-    say('phrases/tap');
+    say(...(retry ? ['phrases/again', 300] : []), 'phrases/tap');
   };
+  return q;
 }
 
 /* ---------- 4. Build it (segmenting) ---------- */
 function makeBuild() {
-  const recent = [];
-  return (qi, next) => {
-    const target = pickWeighted(enabledWords(), w => w.w, 'wstat', recent);
-    recent.push(target.w); if (recent.length > 3) recent.shift();
+  const recent = [], due = dueList();
+  const q = (qi, next, force) => {
+    const words = spellWords(), retry = !!force;
+    const target = force?.target ?? due.take(words, w => w.w) ?? pickWeighted(words, w => w.w, 'wstat', recent);
+    if (!retry) { recent.push(target.w); if (recent.length > 3) recent.shift(); }
     const sounds = new Set(target.g.map(g => C.graphemes[g]));
     const extra = shuffle(enabledGraphemes().filter(g => !sounds.has(C.graphemes[g]))).slice(0, 2);
     const tiles = shuffle([...target.g.map((g, i) => ({ g, i })), ...extra.map(g => ({ g, i: -1 }))]);
     let pos = 0, misses = 0, done = false;
-    const el = h(`<div class="screen"></div>`);
-    el.appendChild(topbar(qi));
-    const st = h(`<div class="stage"><button class="pic">${target.pic}</button>
+    const el = qScreen(qi);
+    const st = h(`<div class="stage"><button class="pic">${target.pic ? picOf(target) : '🔊'}</button>
       <div class="slots">${target.g.map(() => `<div class="slot"></div>`).join('')}</div>
-      <div class="tiles">${tiles.map((t, k) => `<button class="tile" data-k="${k}">${t.g}</button>`).join('')}</div></div>`);
+      <div class="tiles answers">${tiles.map((t, k) => `<button class="tile" data-k="${k}">${t.g}</button>`).join('')}</div></div>`);
     el.appendChild(st);
     const slots = [...st.querySelectorAll('.slot')];
     const tileEls = [...st.querySelectorAll('.tile')];
-    const ask = () => say('phrases/build', 150, 'words/' + target.w);
     // replay says only the word: working out its sounds is his job (a wrong tile gets a hint instead)
     st.querySelector('.pic').onclick = () => say('words/' + target.w);
     tileEls.forEach(te => te.onclick = async () => {
@@ -403,24 +509,30 @@ function makeBuild() {
         te.classList.add('used'); tileEls.forEach(x => x.classList.remove('hint'));
         slots[pos].textContent = t.g; slots[pos].classList.add('filled'); pos++;
         if (pos === target.g.length) {
-          done = true; mark('wstat', target.w, misses === 0); await wait(500);
+          done = true;
+          const boost = misses ? false : judge(true, el, retry, 'wstat', target.w, due);
+          await wait(500);
           for (const s of slots) { if (!el.isConnected) return; s.classList.add('lit'); await play(soundOf(target.g[slots.indexOf(s)])); s.classList.remove('lit'); await wait(120); }
-          await wait(250); if (misses === 0) confetti();
-          if (misses) { if (await say('words/' + target.w, 600, 'phrases/another', 300)) next(false); }
-          else { await say('words/' + target.w, 350, yes(), 300); next(); }
+          await wait(250);
+          if (misses) {   // he had help: now the same word again, by himself
+            await say('words/' + target.w, 700);
+            if (el.isConnected) redo(q, qi, next, { target });
+          } else { confetti(); await say('words/' + target.w, 350, yes(), 300); finishQ(el, boost, next, retry); }
         }
       } else {
-        // wrong tile: pause (so mashing does nothing), then pulse the right tile and say the sound we need.
-        // He finishes the word, but it won't count and a different word follows.
-        misses++; wiggle(te); done = true;
+        // wrong tile: a pause (so mashing does nothing), then pulse the right tile and say the sound we need
+        if (!misses++) judge(false, el, retry, 'wstat', target.w, due);
+        wiggle(te); done = true;
         await wait(450);
         const right = tileEls.find(x => !x.classList.contains('used') && tiles[+x.dataset.k].g === target.g[pos]);
         right && right.classList.add('hint');
-        await say(soundOf(target.g[pos])); done = false;
+        await say(soundOf(target.g[pos]), 300); done = false;
       }
     });
-    show(el); ask();
+    show(el);
+    listenFirst(st, say(...(retry ? ['phrases/again', 300] : []), 'phrases/build', 150, 'words/' + target.w));
   };
+  return q;
 }
 
 /* ---------- 5. Meet a new sound ---------- */
@@ -428,8 +540,7 @@ function makeBuild() {
 function makeMeet(g) {
   return (qi, next) => {
     let taps = 0, ready = false;
-    const el = h(`<div class="screen"></div>`);
-    el.appendChild(topbar(qi));
+    const el = qScreen(qi);
     const st = h(`<div class="stage"><div class="meet-dig">${digSVG('small')}</div><button class="tile huge">${g}</button><div class="tap-hint">👆</div></div>`);
     el.appendChild(st);
     const tile = st.querySelector('.tile');
@@ -452,8 +563,7 @@ function makeMeet(g) {
 function makeMeetTricky(w) {
   return (qi, next) => {
     let taps = 0, ready = false;
-    const el = h(`<div class="screen"></div>`);
-    el.appendChild(topbar(qi));
+    const el = qScreen(qi);
     const st = h(`<div class="stage"><div class="meet-dig">${digSVG('small')}</div><button class="tile huge word-tile tricky">${shown(wordOf(w))}</button><div class="tap-hint">👆</div></div>`);
     el.appendChild(st);
     const tile = st.querySelector('.tile');
@@ -471,53 +581,51 @@ function makeMeetTricky(w) {
   };
 }
 function makeFindWord(targets, others) {
-  const recent = [];
-  return (qi, next) => {
-    const pool = targets.filter(t => !recent.includes(t));
-    const target = (pool.length ? pool : targets)[rand(pool.length || targets.length)];
-    recent.push(target); if (recent.length > Math.max(1, targets.length - 1)) recent.shift();
-    const opts = shuffle([target, ...shuffle(others.filter(o => o !== target)).slice(0, 2)]);
-    let missed = false, done = false;
-    const el = h(`<div class="screen"></div>`);
-    el.appendChild(topbar(qi));
-    const st = h(`<div class="stage"><button class="speak-btn">${digSVG()}🔊</button><div class="tiles">${opts.map(w => `<button class="tile word-tile ${wordOf(w).tricky ? 'tricky' : ''}" data-w="${w}">${shown(wordOf(w))}</button>`).join('')}</div></div>`);
+  const recent = [], due = dueList();
+  const q = (qi, next, force) => {
+    const retry = !!force, pool = targets.filter(t => !recent.includes(t));
+    const target = force?.target ?? due.take(targets, t => t) ?? (pool.length ? pool : targets)[rand(pool.length || targets.length)];
+    if (!retry) { recent.push(target); if (recent.length > Math.max(1, targets.length - 1)) recent.shift(); }
+    const opts = shuffle([target, ...shuffle(others.filter(o => o !== target)).slice(0, nOpts(retry) - 1)]);
+    let done = false;
+    const el = qScreen(qi);
+    const st = h(`<div class="stage"><button class="speak-btn">${digSVG()}🔊</button><div class="tiles answers">${opts.map(w => `<button class="tile word-tile ${wordOf(w).tricky ? 'tricky' : ''}" data-w="${w}">${shown(wordOf(w))}</button>`).join('')}</div></div>`);
     el.appendChild(st);
     st.querySelector('.speak-btn').onclick = () => say('words/' + target);
     st.querySelectorAll('.tile').forEach(t => t.onclick = async () => {
-      if (done) return;
-      done = true;
-      if (t.dataset.w === target) {
+      if (done) return; done = true;
+      const ok = t.dataset.w === target;
+      const boost = judge(ok, el, retry, null, target, due);
+      if (ok) {
         t.classList.add('good'); confetti();
-        await say('words/' + target, 250, yes(), 300); next();
-      } else {
-        roundMiss++; wiggle(t); await say('words/' + t.dataset.w, 500);
-        st.querySelector(`.tile[data-w="${target}"]`).classList.add('show');
-        if (await say('words/' + target, 400, 'words/' + target, 600, 'phrases/another', 300)) next(false);
-      }
+        await say('words/' + target, 250, yes(), 300); finishQ(el, boost, next, retry);
+      } else if (await teach(el, t, st.querySelector(`.tile[data-w="${target}"]`), ['words/' + t.dataset.w, 500, 'words/' + target, 400, 'words/' + target])) redo(q, qi, next, { target });
     });
-    show(el); say('phrases/find', 150, 'words/' + target);
+    show(el);
+    listenFirst(st, say(...(retry ? ['phrases/again', 300] : ['phrases/find', 150]), 'words/' + target));
   };
+  return q;
 }
 
 /* ---------- 7. Read a sentence ---------- */
 // Tap each word in turn to blend it (tricky words are just said), Dig reads it all back, then pick the picture.
 function makeSentence() {
   const recent = [];
-  return (qi, next) => {
-    const pool = LV.sentences, fresh = pool.filter(s => !recent.includes(s.s));
+  const q = (qi, next, force) => {
+    const retry = !!force, pool = LV.sentences, fresh = pool.filter(s => !recent.includes(s.s));
     const prefer = fresh.filter(s => LV.focusS.includes(s.s));
-    const sen = (prefer.length ? prefer : fresh.length ? fresh : pool)[rand((prefer.length ? prefer : fresh.length ? fresh : pool).length)];
-    recent.push(sen.s); if (recent.length > 2) recent.shift();
+    const from = prefer.length ? prefer : fresh.length ? fresh : pool;
+    const sen = force?.target ?? from[rand(from.length)];
+    if (!retry) { recent.push(sen.s); if (recent.length > 2) recent.shift(); }
     const words = sen.s.split(' ').map(wordOf);
     const others = LV.sentences.filter(s => s.pic !== sen.pic);
     const wrong = shuffle(others.length ? others : C.sentences.filter(s => s.pic !== sen.pic))[0];
     const pics = shuffle([sen, wrong]);
-    let pos = 0, busy = false, done = false, missed = false;
-    const el = h(`<div class="screen"></div>`);
-    el.appendChild(topbar(qi));
+    let pos = 0, busy = false, done = false;
+    const el = qScreen(qi);
     const st = h(`<div class="stage"><div class="sentence">${words.map((w, i) => `<button class="sw ${w.tricky ? 'tricky' : ''} ${i === 0 ? 'next' : ''}" data-i="${i}">${w.tricky ? shown(w) : w.g.map(g => `<span>${g}</span>`).join('')}</button>`).join('')}</div>
       <button class="speak-btn hide">${digSVG()}🔊</button>
-      <div class="pics hide">${pics.map((s, k) => `<button class="pic scene" data-k="${k}">${s.pic}</button>`).join('')}</div></div>`);
+      <div class="pics answers hide">${pics.map((s, k) => `<button class="pic scene" data-k="${k}">${s.pic}</button>`).join('')}</div></div>`);
     el.appendChild(st);
     const sws = [...st.querySelectorAll('.sw')], picsEl = st.querySelector('.pics'), speak = st.querySelector('.speak-btn');
     const readWord = async i => {
@@ -539,24 +647,27 @@ function makeSentence() {
       b.classList.remove('next'); b.classList.add('done'); pos++;
       if (pos < words.length) { sws[pos].classList.add('next'); return; }
       await wait(400); if (!(await readAll())) return;
-      speak.classList.remove('hide'); picsEl.classList.remove('hide'); say(250, 'phrases/picture');
+      speak.classList.remove('hide'); picsEl.classList.remove('hide');
+      listenFirst(st, say(250, 'phrases/picture'));
     });
     speak.onclick = () => readAll();
     st.querySelectorAll('.pic').forEach(b => b.onclick = async () => {
-      if (done) return;
-      done = true;
-      if (pics[+b.dataset.k] === sen) {
+      if (done) return; done = true;
+      const ok = pics[+b.dataset.k] === sen;
+      const boost = judge(ok, el, retry, null, null, null);
+      if (ok) {
         b.classList.add('good'); confetti();
-        await say(yes(), 300); next();
+        await say(yes(), 300); finishQ(el, boost, next, retry);
       } else {
-        roundMiss++; wiggle(b);
+        wiggle(b); await wait(350);
         st.querySelector(`.pic[data-k="${pics.indexOf(sen)}"]`).classList.add('show');
-        await wait(500); if (!(await readAll())) return;
-        if (await say(500, 'phrases/another', 300)) next(false);
+        await readAll(); await wait(700);
+        if (el.isConnected) redo(q, qi, next, { target: sen });
       }
     });
-    show(el); say('phrases/sentence');
+    show(el); say(...(retry ? ['phrases/again', 300] : []), 'phrases/sentence');
   };
+  return q;
 }
 
 /* ---------- 8. Big and little letters ---------- */
@@ -565,40 +676,37 @@ function makeSentence() {
 const caseable = g => g.length === 1 || g === 'qu';
 const big = g => g === 'qu' ? 'Qu' : g.toUpperCase();
 function makeCase() {
-  const recent = []; let turn = rand(3);
-  return (qi, next) => {
-    const all = enabledGraphemes().filter(caseable);
-    const target = pickWeighted(all, g => g, 'cstat', recent);
-    recent.push(target); if (recent.length > 2) recent.shift();
-    const mode = ['toLittle', 'toBig', 'soundBig'][turn++ % 3];
-    const others = shuffle(all.filter(g => C.graphemes[g] !== C.graphemes[target])).slice(0, 2);
+  const recent = [], due = dueList(); let turn = rand(3);
+  const q = (qi, next, force) => {
+    const all = enabledGraphemes().filter(caseable), retry = !!force;
+    const target = force?.target ?? due.take(all, g => g) ?? pickWeighted(all, g => g, 'cstat', recent);
+    if (!retry) { recent.push(target); if (recent.length > 2) recent.shift(); }
+    const mode = force?.mode ?? ['toLittle', 'toBig', 'soundBig'][turn++ % 3];
+    const others = shuffle(all.filter(g => C.graphemes[g] !== C.graphemes[target])).slice(0, nOpts(retry) - 1);
     const opts = shuffle([target, ...others]), upOpts = mode !== 'toLittle';
     let done = false;
-    const el = h(`<div class="screen"></div>`);
-    el.appendChild(topbar(qi));
+    const el = qScreen(qi);
     const top = mode === 'soundBig' ? `<button class="speak-btn">${digSVG()}🔊</button>`
       : `<div class="case-pair"><button class="tile huge given">${mode === 'toLittle' ? big(target) : target}</button><div class="slot case-slot"></div></div>`;
-    const st = h(`<div class="stage">${top}<div class="tiles">${opts.map(g => `<button class="tile" data-g="${g}">${upOpts ? big(g) : g}</button>`).join('')}</div></div>`);
+    const st = h(`<div class="stage">${top}<div class="tiles answers">${opts.map(g => `<button class="tile" data-g="${g}">${upOpts ? big(g) : g}</button>`).join('')}</div></div>`);
     el.appendChild(st);
-    const ask = () => mode === 'soundBig' ? say('phrases/findbig', 150, soundOf(target)) : say('phrases/meet', 200, soundOf(target), 400, 'phrases/partner');
+    const pre = retry ? ['phrases/again', 300] : [];
+    const ask = () => mode === 'soundBig' ? say(...pre, 'phrases/findbig', 150, soundOf(target)) : say(...pre, 'phrases/meet', 200, soundOf(target), 400, 'phrases/partner');
     const head = st.querySelector('.speak-btn, .given');
     head.onclick = () => { head.classList.remove('lit'); void head.offsetWidth; head.classList.add('lit'); say(soundOf(target)); };
     st.querySelectorAll('.tiles .tile').forEach(t => t.onclick = async () => {
       if (done) return; done = true;
-      const g = t.dataset.g;
-      if (g === target) {
-        t.classList.add('good'); mark('cstat', target, true); confetti();
+      const g = t.dataset.g, ok = g === target;
+      const boost = judge(ok, el, retry, 'cstat', target, due);
+      if (ok) {
+        t.classList.add('good'); confetti();
         const slot = st.querySelector('.case-slot'); if (slot) { slot.textContent = t.textContent; slot.classList.add('filled'); t.classList.add('used'); }
-        await say(soundOf(target), 250, yes(), 300); next();
-      } else {
-        wiggle(t); mark('cstat', target, false);
-        await say(soundOf(g), 500);
-        st.querySelector(`.tiles .tile[data-g="${target}"]`).classList.add('show');
-        if (await say(soundOf(target), 400, 'phrases/another', 300)) next(false);
-      }
+        await say(soundOf(target), 250, yes(), 300); finishQ(el, boost, next, retry);
+      } else if (await teach(el, t, st.querySelector(`.tiles .tile[data-g="${target}"]`), [soundOf(g), 500, soundOf(target)])) redo(q, qi, next, { target, mode });
     });
-    show(el); ask();
+    show(el); listenFirst(st, ask());
   };
+  return q;
 }
 
 /* ---------- 9. Which one says it? (reading a word, listening for it) ---------- */
@@ -607,31 +715,24 @@ function makeCase() {
 // Tapping a letter of the word says its sound, to help him sound it out (that's reading, not giving it away).
 const decodable = () => { const g = new Set(enabledGraphemes()); return C.words.filter(w => !w.tricky && w.g.every(x => g.has(x))); };
 const VEH = ['🚒', '🚜', '🚌'];
-function closeness(a, b) {   // how alike two words look: same letters in the same places count most
-  if (a.g.length === b.g.length) return a.g.filter((x, i) => b.g[i] === x).length + 0.5;
-  return a.g.filter(x => b.g.includes(x)).length * 0.5;
-}
 function makeHear() {
-  const recent = [];
-  return (qi, next) => {
-    const pool = decodable(), long = pool.filter(w => w.g.length > 1);
-    const target = pickWeighted(long.length ? long : pool, w => w.w, 'wstat', recent);
-    recent.push(target.w); if (recent.length > 3) recent.shift();
-    const others = pool.filter(w => w.w !== target.w).map(w => ({ w, s: closeness(target, w) + Math.random() * 0.9 }))
-      .sort((a, b) => b.s - a.s).slice(0, 2).map(o => o.w);
-    const opts = shuffle([target, ...others]);
+  const recent = [], due = dueList();
+  const q = (qi, next, force) => {
+    const retry = !!force, pool = decodable(), long = pool.filter(w => w.g.length > 1), from = long.length ? long : pool;
+    const target = force?.target ?? due.take(from, w => w.w) ?? pickWeighted(from, w => w.w, 'wstat', recent);
+    if (!retry) { recent.push(target.w); if (recent.length > 3) recent.shift(); }
+    const opts = shuffle([target, ...closeOthers(target, pool, nOpts(retry) - 1)]);
     let done = false, sel = -1;
-    const el = h(`<div class="screen"></div>`);
-    el.appendChild(topbar(qi));
+    const el = qScreen(qi);
     const st = h(`<div class="stage"><div class="slots hear-word">${target.g.map(g => `<button class="slot filled" data-g="${g}">${g}</button>`).join('')}</div>
-      <div class="hear-opts">${opts.map((w, k) => `<button class="horn" data-k="${k}"><span class="veh">${VEH[k]}</span><span class="hn">🔊</span></button>`).join('')}</div>
+      <div class="hear-opts answers">${opts.map((w, k) => `<button class="horn" data-k="${k}"><span class="veh">${VEH[k]}</span><span class="hn">🔊</span></button>`).join('')}</div>
       <button class="tick" disabled>✔</button></div>`);
     el.appendChild(st);
     const horns = [...st.querySelectorAll('.horn')], tick = st.querySelector('.tick');
     const light = (k, on) => horns[k].classList.toggle('lit', on);
     // Dig asks, then plays each vehicle's word in turn
     const intro = async () => {
-      if (!(await say('phrases/whichsays', 400))) return;
+      if (!(await say(...(retry ? ['phrases/again', 300] : []), 'phrases/whichsays', 400))) return;
       const g = gen;
       for (let k = 0; k < opts.length; k++) {
         if (g !== gen || !el.isConnected) return;
@@ -646,19 +747,16 @@ function makeHear() {
     });
     tick.onclick = async () => {
       if (done || sel < 0) return; done = true;
-      const b = horns[sel];
-      if (opts[sel] === target) {
-        b.classList.add('good'); mark('wstat', target.w, true); confetti();
-        await say('words/' + target.w, 250, yes(), 300); next();
-      } else {   // show which vehicle said it, then a different word
-        wiggle(b); mark('wstat', target.w, false);
-        const right = horns[opts.indexOf(target)];
-        await wait(400); right.classList.add('show');
-        if (await say('words/' + target.w, 500, 'words/' + target.w, 600, 'phrases/another', 300)) next(false);
-      }
+      const b = horns[sel], ok = opts[sel] === target;
+      const boost = judge(ok, el, retry, 'wstat', target.w, due);
+      if (ok) {
+        b.classList.add('good'); confetti();
+        await say('words/' + target.w, 250, yes(), 300); finishQ(el, boost, next, retry);
+      } else if (await teach(el, b, horns[opts.indexOf(target)], ['words/' + target.w, 500, 'words/' + target.w])) redo(q, qi, next, { target });
     };
-    show(el); intro();
+    show(el); listenFirst(st, intro());
   };
+  return q;
 }
 
 /* ================= the race track: levels ================= */
@@ -668,7 +766,7 @@ const KIND = {
   meet: { kid: 'New sounds', what: g => `Meet the new sounds <b>${g}</b>. Dig says each sound and he taps the letter and says it back, then finds them among the others.` },
   find: { kid: 'Find the sound', what: g => `Hear a sound, tap the letter. Mostly <b>${g}</b>, with older sounds mixed in to keep them fresh.` },
   talk: { kid: 'Digger talk', what: g => `Listening: Dig says a word in sounds (c–a–t) and he picks the picture. Hearing sounds blend is the step before reading. Words use <b>${g}</b>.` },
-  drive: { kid: 'Read words', what: g => `Reading: tap each letter's sound, then drive Dig along to blend them into a word. New words use <b>${g}</b>.` },
+  drive: { kid: 'Read words', what: g => `Reading: tap each letter's sound, drive Dig along to blend them, then pick the picture of the word he read. New words use <b>${g}</b>.` },
   build: { kid: 'Build words', what: g => `Spelling: hear a word and build it from letters, sound by sound. Words use <b>${g}</b>.` },
   tricky: { kid: 'Tricky words', what: g => `Tricky words: <b>${g}</b>. These can't be sounded out yet, so he learns them by sight and then finds them.` },
   review: { kid: 'Remember', what: g => `A mix of earlier sounds and words (<b>${g}</b>) so they stay fresh.` },
@@ -694,7 +792,9 @@ function buildLevels() {
     const add = (kind, extra = {}) => L.push(Object.assign({}, base, { kind, id: `${grp}-${kind}` }, extra));
     add('meet', { g: [...prev, ...A], focusG: A, newG: A, sign: g.join(' '), id: `${grp}-meet1` });
     add('meet', { focusG: g.slice(half), newG: g.slice(half), id: `${grp}-meet2` });
-    add('find'); add('talk'); add('drive'); add('hear');
+    // Digger talk and Drive the word need pictures to choose from: not in group 1, where only "tap" has one
+    const pics = picWords().filter(w => w.g.every(x => all.includes(x))).length >= 3;
+    add('find'); if (pics) { add('talk'); add('drive'); } add('hear');
     if (newT.length) add('tricky');
     add('build');
     add('case');
@@ -723,7 +823,10 @@ function levelQuestions(L) {
     case 'sentence': { const s = makeSentence(); return [s, s, s]; }
     case 'case': { const c = makeCase(); return [c, c, c, c, c, c]; }
     case 'hear': { const q = makeHear(); return [q, q, q, q, q]; }
-    case 'boss': return [find, makeCase(), talk, drive, build, ...(L.sentences.length >= 2 ? [makeSentence()] : []), makeHear()];
+    case 'boss': {
+      const hear = makeHear(), pics = picWords().filter(w => w.g.every(x => L.g.includes(x))).length >= 3;
+      return [find, makeCase(), pics ? talk : hear, build, pics ? drive : find, ...(L.sentences.length >= 2 ? [makeSentence()] : []), hear];
+    }
   }
 }
 const got = i => P.levels[LEVELS[i].id];     // stars for level i: undefined = not finished, 0 = skipped
@@ -732,7 +835,9 @@ const currentLevel = () => { const i = LEVELS.findIndex((_, i) => got(i) === und
 function migrateLevels() {
   const keys = Object.keys(P.levels);
   if (!keys.length || !keys.every(k => /^\d+$/.test(k))) return;
-  const oldIds = LEVELS.filter(L => L.kind !== 'case' && L.kind !== 'hear').map(L => L.id), out = {};
+  // the old track: no Big-and-little or Which-one levels, and every group had Digger talk and Drive the word after Find
+  const oldIds = LEVELS.filter(L => L.kind !== 'case' && L.kind !== 'hear')
+    .flatMap(L => L.kind === 'find' && !LEVELS.some(x => x.id === `${L.group}-talk`) ? [L.id, `${L.group}-talk`, `${L.group}-drive`] : [L.id]), out = {};
   keys.forEach(k => { if (oldIds[k]) out[oldIds[k]] = P.levels[k]; });
   P.levels = out; save();
 }
@@ -797,23 +902,27 @@ function startLevel(i) {
   LV = LEVELS[i]; exitTo = () => map();
   runRound(levelQuestions(LV), stars => levelDone(i, stars));
 }
+// A level's vehicle is won the first time he finishes it with two stars or more, so careful play is what pays.
+// Finishing still opens the next level; with one star Dig says "So close!" and offers another go for the truck.
 function levelDone(i, stars) {
-  const first = !got(i);                  // never finished (skipped levels count as not finished)
-  const wasCurrent = got(i) === undefined;
-  P.levels[LEVELS[i].id] = Math.max(got(i) || 0, stars); P.rounds++; save();
-  LV = null;
-  if (first) reward({ stars, from: wasCurrent ? i : -1 });
-  else doneScreen({ stars, again: () => startLevel(i) });
+  const id = LEVELS[i].id, wasCurrent = got(i) === undefined, from = wasCurrent ? i : -1;
+  P.levels[id] = Math.max(got(i) || 0, stars); P.rounds++;
+  const win = stars >= 2 && !P.won[id];
+  if (win) P.won[id] = 1;
+  save(); LV = null;
+  if (win) reward({ stars, from });
+  else doneScreen({ stars, again: () => startLevel(i), from, nearly: !P.won[id] });
 }
-// the end of a replayed level or a free-play round: stars, no new vehicle
-function doneScreen({ stars, again }) {
-  const el = h(`<div class="screen center">${digSVG()}<div class="title">${again ? 'Level complete!' : 'Well done!'}</div>
+// the end of a level (no new vehicle) or a free-play round
+function doneScreen({ stars, again, from = -1, nearly = false }) {
+  const el = h(`<div class="screen center">${digSVG()}<div class="title">${nearly ? 'So close!' : again ? 'Level complete!' : 'Well done!'}</div>
     <div class="big-stars">${[0, 1, 2].map(k => `<span class="${k < stars ? 'on' : ''}" style="animation-delay:${k * 0.25}s">★</span>`).join('')}</div>
-    <div class="reward-row">${again ? `<button class="big-btn alt" data-a="again">🔁</button>` : `<button class="big-btn alt" data-a="free">🎮</button>`}<button class="big-btn alt" data-a="map">🏁</button></div></div>`);
+    ${nearly ? `<div class="nearly"><span class="ns">★★</span> = 🚚</div>` : ''}
+    <div class="reward-row">${again ? `<button class="big-btn alt ${nearly ? 'go' : ''}" data-a="again">🔁</button>` : `<button class="big-btn alt" data-a="free">🎮</button>`}<button class="big-btn alt" data-a="map">🏁</button></div></div>`);
   const a = el.querySelector('[data-a=again]'); a && (a.onclick = again);
   const f = el.querySelector('[data-a=free]'); f && (f.onclick = () => home());
-  el.querySelector('[data-a=map]').onclick = () => map();
-  show(el); confetti(); say(400, again ? 'phrases/level' : yes());
+  el.querySelector('[data-a=map]').onclick = () => map(from);
+  show(el); confetti(); say(400, nearly ? 'phrases/nearly' : again ? 'phrases/level' : yes());
 }
 
 /* ---------- reward + garage ---------- */
@@ -879,6 +988,8 @@ function parent() {
       <p>The race track teaches the sounds in the classic Letters and Sounds order (most school phonics programmes use a similar order). Each group of letters has about 10 levels: new sounds, finding them, hearing words, reading words, building words, tricky words, a review of older sounds and, from group 2, short sentences. It ends with a "big race" checkpoint that mixes everything. Older sounds keep coming back in later levels so they stay fresh.</p>
       <p>Finished levels: <b>${LEVELS.filter((_, i) => got(i) !== undefined).length}</b> of ${LEVELS.length}. If the early levels are too easy, start him further along. The skipped levels stay open to play, and they still win a vehicle the first time he finishes them.</p>
       <div class="jump">${C.sets.map(s => `<button class="jbtn" data-g="${s.id}">Group ${s.id}<span>${s.graphemes.join(' ')}</span></button>`).join('')}</div>
+      <h2>Thinking, not mashing</h2>
+      <p>Answers can't be tapped until Dig has finished asking. A wrong answer gets a short lesson, then the same question comes back with two choices, and only a right answer at the first try fills a dot. Missed things come back soon. Three right in a row is a turbo boost. A level's vehicle needs two stars; with one star the next level still opens.</p>
       <h2>Free play letter sets</h2>
       <p>Free play has the games outside the race track. Tick the sounds he knows, plus the next set. The word games use words made only from ticked sounds.</p>
       ${C.sets.map(s => `<label class="setrow"><input type="checkbox" data-id="${s.id}" ${P.sets.includes(s.id) ? 'checked' : ''}>
@@ -900,6 +1011,11 @@ function parent() {
       <label class="setrow"><input type="checkbox" id="previewAll" ${P.previewAll ? 'checked' : ''}><span>Preview: show all ${C.vehicles.length} vehicles in the garage. This doesn't change what he has won, and new wins still go to the next vehicle in order.</span></label>
       <h2>Reset</h2>
       <button class="danger">Reset all progress</button>
+      <h2>Picture credits</h2>
+      <p class="credits">Photos from Wikimedia Commons, used under their free licences:<br>${C.words.filter(w => w.credit).map(w => {
+        const c = w.credit, esc = t => t.replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
+        return `<b>${w.w}</b>: <a href="${esc(c.page)}" target="_blank" rel="noopener">${esc(c.title)}</a> by ${esc(c.author)} (${esc(c.licence)})`;
+      }).join('<br>')}</p>
     </div></div>`);
   const upd = () => { el.querySelector('#wcount').textContent = `${enabledWords().length} words available with these sets.`; };
   el.querySelector('.icon-btn').onclick = () => map();
@@ -928,6 +1044,8 @@ function parent() {
   P = loadProgress();
   C = await fetch('content.json').then(r => r.json());
   LEVELS = buildLevels(); migrateLevels();
+  // vehicles used to come with any first finish: count those levels as won
+  if (!P.wonSet) { for (const id in P.levels) if (P.levels[id] > 0) P.won[id] = 1; P.wonSet = 1; save(); }
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
   document.addEventListener('visibilitychange', () => { if (!document.hidden && ctx) ctx.resume(); });
   start();

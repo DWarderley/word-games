@@ -145,7 +145,7 @@ function buildItems() {
       tip: `<b>Pure sound:</b> ${t[1]}`, ctx: ['phrases/find', 'SELF'] });
   }
   for (const w of C.words) {
-    items.push({ key: 'words/' + w.w, sec: 'Words', label: `${w.pic || (w.tricky ? "★" : "")} ${w.t || w.w}`, say: w.w, pic: w.pic,
+    items.push({ key: 'words/' + w.w, sec: 'Words', label: `${w.pic || (w.tricky ? "★" : "")} ${w.t || w.w}`, say: w.w, pic: w.img ? `<img src="/${w.img}" style="width:90px;height:90px;object-fit:cover;border-radius:14px;vertical-align:middle">` : w.pic,
       gr: `Sounds: ${w.g.join(' – ')}`,
       tip: 'Say it clearly and naturally, the way you would when you show him the picture.',
       ctx: w.tricky ? ["SELF"] : [...w.g.map(g => "sounds/" + C.graphemes[g]), "GAP", "SELF"] });
