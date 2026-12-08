@@ -76,19 +76,6 @@ function cone() {   // a traffic cone for empty bays
   add(new THREE.CylinderGeometry(0.135, 0.165, 0.14, 12), w, 0.5);
   return g;
 }
-export function beep(audio, i, kind) {   // "beep beep" horn; pitch varies per vehicle
-  if (!audio) return;
-  const train = kind === 'steamTrain';
-  const f = [330, 392, 440, 494, 523, 587][i % 6] * (train ? 0.6 : 1);
-  for (let k = 0; k < (train ? 1 : 2); k++) {
-    const t0 = audio.currentTime + k * 0.22, dur = train ? 0.6 : 0.15;
-    const o = audio.createOscillator(), g = audio.createGain();
-    o.type = 'square'; o.frequency.value = f;
-    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.12, t0 + 0.02);
-    g.gain.setValueAtTime(0.12, t0 + dur - 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-    o.connect(g); g.connect(audio.destination); o.start(t0); o.stop(t0 + dur + 0.02);
-  }
-}
 export const ease = t => 1 - Math.pow(1 - t, 3);
 export const easeIO = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 
@@ -96,7 +83,7 @@ export const easeIO = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3)
 const COLS = 2, BAY_W = 3.6, MAX_W = 3.2, MAX_L = 7.0, BUILTIN_W = 2.7, BUILTIN_L = 3.9;
 
 // vehicles: content.json list; owned: { index: count }
-export async function mountGarage(container, { vehicles: list, owned = {}, fresh = -1, audio = null } = {}) {
+export async function mountGarage(container, { vehicles: list, owned = {}, fresh = -1, horn = () => {} } = {}) {
   const P = await loadProps();
   const total = list.length;
 
@@ -163,7 +150,7 @@ export async function mountGarage(container, { vehicles: list, owned = {}, fresh
         scene.add(v); vehicles.push(v);
         if (i === fresh) {   // a newly won vehicle reverses into its bay
           v.position.z = b.z + 6;
-          anims.push({ v, t0: performance.now() + 200, dur: 1800, kind: 'park', dist: 6, onEnd: () => beep(audio, i, v.userData.kind) });
+          anims.push({ v, t0: performance.now() + 200, dur: 1800, kind: 'park', dist: 6, onEnd: () => horn(i) });
         }
       }).catch(e => console.warn('vehicle', list[i].id, e));
     }
@@ -277,8 +264,8 @@ export async function mountGarage(container, { vehicles: list, owned = {}, fresh
   el.addEventListener('pointerup', onUp); el.addEventListener('pointercancel', onUp);
   function hop(v, list = anims) {
     if (list.some(a => a.v === v)) return;
-    beep(audio, v.userData.idx, v.userData.kind);
     list.push({ v, t0: performance.now(), dur: 1100, kind: 'hop' });
+    horn(v.userData.idx);
   }
 
   // ---------- the showroom: one vehicle on a turntable ----------
@@ -334,7 +321,7 @@ export async function mountGarage(container, { vehicles: list, owned = {}, fresh
     show.r = show.r0; show.anims.length = 0;
     ui.querySelector('.show-name').textContent = meta.name;
     mode = 'show'; ui.classList.add('on'); cancelHold();
-    unfade(); beep(audio, idx, v.userData.kind);
+    unfade(); horn(idx);
   }
   function fitShow() {
     if (!show) return;
@@ -425,7 +412,7 @@ export async function mountGarage(container, { vehicles: list, owned = {}, fresh
 }
 
 /* =================== reward: the new vehicle drives in =================== */
-export async function mountReward(container, vehicle, { audio = null, index = 0 } = {}) {
+export async function mountReward(container, vehicle, { horn = () => {}, index = 0 } = {}) {
   const v = await makeVehicleObj(vehicle, 2.8, 4.6, true);
   { const hgt = new THREE.Box3().setFromObject(v).getSize(new THREE.Vector3()).y;   // tall ones (digger arm, crane) mustn't poke out of view
     if (hgt > 2.3) v.scale.multiplyScalar(2.3 / hgt); }
@@ -447,7 +434,7 @@ export async function mountReward(container, vehicle, { audio = null, index = 0 
     camera.position.set(0, 2.8, d); camera.lookAt(0, -0.4, 0); camera.updateProjectionMatrix();
   };
   fit(); window.addEventListener('resize', fit);
-  const clock = new THREE.Clock(); let beeped = false;
+  const clock = new THREE.Clock(); let honked = false;
   renderer.setAnimationLoop(() => {
     const t = clock.getElapsedTime();
     const p = Math.min(1, t / 1.8);
@@ -455,7 +442,7 @@ export async function mountReward(container, vehicle, { audio = null, index = 0 
     if (t < 1.8) v.rotation.y = Math.PI / 2;                              // driving in sideways
     else if (t < 2.6) v.rotation.y = Math.PI / 2 * (1 - easeIO((t - 1.8) / 0.8));   // turn to face us
     else v.rotation.y = Math.sin((t - 2.6) * 0.8) * 0.5;                  // gentle show-off sway
-    if (t > 2.6 && !beeped) { beeped = true; beep(audio, index, v.userData.kind); }
+    if (t > 2.6 && !honked) { honked = true; horn(index); }
     v.position.y = t > 2.6 && t < 3.1 ? Math.sin((t - 2.6) / 0.5 * Math.PI) * 0.4 : 0;
     tickVehicle(v, t);
     renderer.render(scene, camera);

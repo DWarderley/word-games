@@ -1806,5 +1806,28 @@
    "s": "the bug can buzz",
    "pic": "🐛🔊"
   }
+ ],
+ "sfx": [
+  {
+   "key": "sfx/horn1",
+   "title": "car_horn-2x.mp3",
+   "author": "zerolagtime",
+   "licence": "CC0",
+   "page": "https://freesound.org/people/zerolagtime/sounds/66586/"
+  },
+  {
+   "key": "sfx/horn2",
+   "title": "Car Horn.wav",
+   "author": "DuranBurrus",
+   "licence": "CC0",
+   "page": "https://freesound.org/people/duranburrus/sounds/547667/"
+  },
+  {
+   "key": "sfx/horn3",
+   "title": "MITSUBISHI IMIEV electric car HORN SHORT.wav",
+   "author": "jakobthiesen",
+   "licence": "CC BY 3.0",
+   "page": "https://freesound.org/people/jakobthiesen/sounds/174841/"
+  }
  ]
 }

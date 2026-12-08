@@ -1,7 +1,7 @@
 /* Dig & Read — a phonics game for pre-schoolers (UK English, synthetic phonics). */
 'use strict';
 
-const APP_VERSION = 12;    // shown bottom-left; bump with tools/bump_version.py (keeps sw.js in step)
+const APP_VERSION = 13;    // shown bottom-left; bump with tools/bump_version.py (keeps sw.js in step)
 const ROUND = 5;            // questions per free-play round
 const STORE = 'digread.v1';
 
@@ -75,7 +75,7 @@ function buf(key) {
   return bufs[key];
 }
 function preloadAll() {
-  const keys = [...Object.keys(C.sounds).map(s => 'sounds/' + s), ...C.words.map(w => 'words/' + w.w), ...Object.keys(C.phrases).map(p => 'phrases/' + p)];
+  const keys = [...Object.keys(C.sounds).map(s => 'sounds/' + s), ...C.words.map(w => 'words/' + w.w), ...Object.keys(C.phrases).map(p => 'phrases/' + p), ...(C.sfx || []).map(s => s.key)];
   let i = 0;   // a few at a time, so the phone (and server) aren't flooded
   const worker = async () => { while (i < keys.length) await buf(keys[i++]); };
   for (let k = 0; k < 4; k++) worker();
@@ -102,6 +102,8 @@ async function say(...items) {
 }
 // Play without cancelling what's queued by say() (for taps)
 function blip(key) { return play(key); }
+// a vehicle's horn (real recordings, listed in content.json sfx): each vehicle always has the same one
+const honk = i => C.sfx?.length && blip(C.sfx[Math.abs(i) % C.sfx.length].key);
 
 /* ================= UI helpers ================= */
 // iPhone: a long press would select text or open the copy menu, which can cover the buttons.
@@ -290,6 +292,9 @@ async function teach(el, picked, right, lines) {
 function redo(q, qi, next, force) {
   if (RS.extra >= MAX_EXTRA) return next(false);
   RS.extra++; q(qi, next, force);
+  // a quiet sign that this is the same one again: a 🔁 badge, and the empty slots tinted
+  const st = document.querySelector('#app .stage');
+  if (st) { st.classList.add('again'); st.insertAdjacentHTML('afterbegin', '<div class="again-badge" aria-label="Same one again">🔁</div>'); }
 }
 async function turbo() {
   const fx = h(`<div class="turbo-fx"><div class="tf-dig">${digSVG()}<span class="tf-fire">🔥</span></div><div class="tf-txt">TURBO!</div></div>`);
@@ -711,11 +716,10 @@ function makeCase() {
 }
 
 /* ---------- 9. Which one says it? (reading a word, listening for it) ---------- */
-// A written word and three vehicles. Tapping a vehicle plays a word; he picks the vehicle that says the word
+// A written word and three numbered speakers. Tapping one plays a word; he picks the speaker that says the word
 // he can see, then taps the tick. The other two are close words (cat: cap, hat), so he has to read every letter.
 // Tapping a letter of the word says its sound, to help him sound it out (that's reading, not giving it away).
 const decodable = () => { const g = new Set(enabledGraphemes()); return C.words.filter(w => !w.tricky && w.g.every(x => g.has(x))); };
-const VEH = ['🚒', '🚜', '🚌'];
 function makeHear() {
   const recent = [], due = dueList();
   const q = (qi, next, force) => {
@@ -726,12 +730,12 @@ function makeHear() {
     let done = false, sel = -1;
     const el = qScreen(qi);
     const st = h(`<div class="stage"><div class="slots hear-word">${target.g.map(g => `<button class="slot filled" data-g="${g}">${g}</button>`).join('')}</div>
-      <div class="hear-opts answers">${opts.map((w, k) => `<button class="horn" data-k="${k}"><span class="veh">${VEH[k]}</span><span class="hn">🔊</span></button>`).join('')}</div>
+      <div class="hear-opts answers">${opts.map((w, k) => `<button class="horn" data-k="${k}"><span class="spk">🔊</span><span class="hn">${k + 1}</span></button>`).join('')}</div>
       <button class="tick" disabled>✔</button></div>`);
     el.appendChild(st);
     const horns = [...st.querySelectorAll('.horn')], tick = st.querySelector('.tick');
     const light = (k, on) => horns[k].classList.toggle('lit', on);
-    // Dig asks, then plays each vehicle's word in turn
+    // Dig asks, then plays each speaker's word in turn
     const intro = async () => {
       if (!(await say(...(retry ? ['phrases/again', 300] : []), 'phrases/whichsays', 400))) return;
       const g = gen;
@@ -771,7 +775,7 @@ const KIND = {
   build: { kid: 'Build words', what: g => `Spelling: hear a word and build it from letters, sound by sound. Words use <b>${g}</b>.` },
   tricky: { kid: 'Tricky words', what: g => `Tricky words: <b>${g}</b>. These can't be sounded out yet, so he learns them by sight and then finds them.` },
   review: { kid: 'Remember', what: g => `A mix of earlier sounds and words (<b>${g}</b>) so they stay fresh.` },
-  hear: { kid: 'Which one?', what: g => `Reading: he sees a word and listens to three vehicles each saying a word, then picks the one that says it. The others sound close (cat, cap, hat), so he has to read every letter. Words use <b>${g}</b>.` },
+  hear: { kid: 'Which one?', what: g => `Reading: he sees a word and listens to three numbered speakers each saying a word, then picks the one that says it. The others sound close (cat, cap, hat), so he has to read every letter. Words use <b>${g}</b>.` },
   case: { kid: 'Big and little', what: g => `Capital letters: he matches big letters to little ones (<b>${g}</b>) and finds big letters by their sound. A capital makes the same sound as its little letter.` },
   sentence: { kid: 'Sentences', what: () => `Reading a short sentence: he blends each word in turn, Dig reads it back, then he picks the matching picture.` },
   boss: { kid: 'Big race!', what: g => `Checkpoint: a bit of everything so far, with the focus on <b>${g}</b>. Finishing it opens the next group of letters.` },
@@ -863,7 +867,7 @@ function map(from = -1, greet = false) {
   const levels = LEVELS.map((L, i) => ({ kind: L.kind, sign: L.sign, stars: got(i) || 0, state: got(i) !== undefined ? 'done' : i === cur && !allDone ? 'current' : 'locked' }));
   const box = el.querySelector('.map3d');
   const pick = i => levels[i].state === 'locked' ? lockedToast(el) : popup(el, i);
-  mount3d(el, box, m => m.mountMap(box, { levels, current: cur, from, audio: ctx, onPick: pick }), () => mapFallback(el, box, levels, pick));
+  mount3d(el, box, m => m.mountMap(box, { levels, current: cur, from, horn: honk, onPick: pick }), () => mapFallback(el, box, levels, pick));
   if (greet && !P.heard) { P.heard = true; save(); say(600, 'phrases/hello'); }
 }
 // Flat list of level circles, used if the phone can't show 3D.
@@ -881,7 +885,7 @@ function popup(el, i) {
   const L = LEVELS[i], info = levelInfo(L), st = got(i);
   const soundKey = c => L.kind === 'tricky' ? 'words/' + c : soundOf(c);
   const m = h(`<div class="modal"><div class="pop ${L.kind === 'boss' ? 'boss' : ''}">
-    <div class="pop-badge">${{ meet: '🔤', find: '🔍', talk: '👂', drive: '🚜', build: '🧱', tricky: '⭐', sentence: '📖', review: '🔁', case: '🔠', boss: '🏆' }[L.kind]}</div>
+    <div class="pop-badge">${{ meet: '🔤', find: '🔍', talk: '👂', drive: '🚜', build: '🧱', tricky: '⭐', sentence: '📖', review: '🔁', case: '🔠', hear: '🔊', boss: '🏆' }[L.kind] || '★'}</div>
     <div class="pop-title">Level ${i + 1}<span>${info.kid}</span></div>
     ${st ? `<div class="pop-stars">${'★'.repeat(st)}<i>${'★'.repeat(3 - st)}</i></div>` : ''}
     <div class="pop-chips">${info.chips.map(c => `<button class="chip ${L.kind === 'tricky' ? 'word' : ''}" data-c="${c}">${info.text(c)}</button>`).join('')}</div>
@@ -952,7 +956,7 @@ function reward({ stars = 3, from = -1 } = {}) {
   el.querySelector('[data-a=garage]').onclick = () => garage(vi);
   show(el); confetti(); setTimeout(confetti, 700);
   const box = el.querySelector('.reward-3d');
-  mount3d(el, box, m => m.mountReward(box, veh, { audio: ctx, index: vi }), () => { box.remove(); el.classList.remove('reward-screen'); el.insertAdjacentHTML('afterbegin', `<div class="reward-veh">${veh.emoji}</div>`); });
+  mount3d(el, box, m => m.mountReward(box, veh, { horn: honk, index: vi }), () => { box.remove(); el.classList.remove('reward-screen'); el.insertAdjacentHTML('afterbegin', `<div class="reward-veh">${veh.emoji}</div>`); });
   say(1200, 'phrases/reward');
 }
 
@@ -966,7 +970,7 @@ function garage(fresh) {
   el.querySelector('.icon-btn').onclick = () => map();
   show(el);
   const box = el.querySelector('.garage3d');
-  mount3d(el, box, m => m.mountGarage(box, { vehicles: C.vehicles, owned, fresh: fresh ?? -1, audio: ctx })
+  mount3d(el, box, m => m.mountGarage(box, { vehicles: C.vehicles, owned, fresh: fresh ?? -1, horn: honk })
     .then(d => { const l = box.querySelector('.g3d-loading'); l && l.remove(); return d; }),
     () => { box.outerHTML = garageGrid(fresh); bindGrid(el); });
 }
@@ -1017,6 +1021,8 @@ function parent() {
         const c = w.credit, esc = t => t.replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
         return `<b>${w.w}</b>: <a href="${esc(c.page)}" target="_blank" rel="noopener">${esc(c.title)}</a> by ${esc(c.author)} (${esc(c.licence)})`;
       }).join('<br>')}</p>
+      <h2>Sound credits</h2>
+      <p class="credits">Horn sounds from Freesound:<br>${(C.sfx || []).map(s => `<a href="${s.page}" target="_blank" rel="noopener">${s.title}</a> by ${s.author} (${s.licence})`).join('<br>')}</p>
     </div></div>`);
   const upd = () => { el.querySelector('#wcount').textContent = `${enabledWords().length} words available with these sets.`; };
   el.querySelector('.icon-btn').onclick = () => map();

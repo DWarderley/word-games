@@ -1,7 +1,7 @@
 // The level map: a winding low-poly race track that scrolls upwards (three.js). Loaded on demand by app.js.
 import * as THREE from './vendor/three.module.min.js';
 import { makeBuiltin, tickVehicle } from './vehicles3d.js';
-import { makeRenderer, lights, beep, ease, easeIO } from './garage3d.js';
+import { makeRenderer, lights, ease, easeIO } from './garage3d.js';
 
 const SP = 4.4;          // distance between levels along the track
 const ROAD = 3.8;        // track width
@@ -34,7 +34,7 @@ function strip(curve, n, a, b, y, totalLen) {
 
 // levels: [{ kind, state: 'done' | 'current' | 'locked', stars, sign? }]
 // current: index Dig is parked at; from: index Dig drives from (after finishing a level), or -1
-export async function mountMap(container, { levels, current = 0, from = -1, audio = null, onPick = () => {} } = {}) {
+export async function mountMap(container, { levels, current = 0, from = -1, horn = () => {}, onPick = () => {} } = {}) {
   const N = levels.length;
   const renderer = makeRenderer(container);
   const scene = new THREE.Scene();
@@ -194,7 +194,7 @@ export async function mountMap(container, { levels, current = 0, from = -1, audi
     sun.position.set(cx + 8, 18, zc + 6); sun.target.position.set(cx, 0, zc - 3);
   };
 
-  // ---- input: drag to scroll, tap a level to open it, tap Dig to beep
+  // ---- input: drag to scroll, tap a level to open it, tap Dig to make him hop and honk
   const el = renderer.domElement, ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
   let down = null, lastY = 0, lastT = 0, disposed = false, hop = null;
   el.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY, t: performance.now(), moved: false }; lastY = e.clientY; lastT = down.t; vel = 0; follow = false; el.setPointerCapture(e.pointerId); });
@@ -213,7 +213,7 @@ export async function mountMap(container, { levels, current = 0, from = -1, audi
       const hit = ray.intersectObjects([dig, ...discs], true)[0];
       if (hit) {
         let o = hit.object; while (o.parent && o.parent !== scene) o = o.parent;
-        if (o === dig) { if (!hop && !drive) { hop = performance.now(); beep(audio, 0, 'digger'); } }
+        if (o === dig) { if (!hop && !drive) { hop = performance.now(); horn(0); } }
         else onPick(o.userData.i);
       }
     }
@@ -228,7 +228,7 @@ export async function mountMap(container, { levels, current = 0, from = -1, audi
       const p = Math.min(1, (now - drive.t0) / drive.dur), f = drive.a + (drive.b - drive.a) * easeIO(p);
       placeDig(f, false);
       if (follow) zc = dig.position.z - 3;
-      if (p >= 1) { placeDig(drive.b, true); drive = null; beep(audio, 1, 'digger'); }
+      if (p >= 1) { placeDig(drive.b, true); drive = null; horn(0); }
     } else if (!down) { zc += vel; vel *= 0.92; if (Math.abs(vel) < 0.001) vel = 0; }
     if (hop) { const p = Math.min(1, (now - hop) / 900); dig.position.y = Math.sin(Math.PI * p) * 0.8; dig.rotation.y = 0.35 + easeIO(p) * Math.PI * 2; if (p >= 1) hop = null; }
     tickVehicle(dig, t);
